@@ -9,7 +9,7 @@ package jcode;
 ;#	Maintained by Kazumasa Utashiro <utashiro@sra.co.jp>
 ;#	Software Research Associates, Inc., Japan
 ;#
-;; $rcsid = q$Id: jcode.pl,v 1.6 1992/10/13 02:46:14 utashiro Exp $;
+;; $rcsid = q$Id: jcode.pl,v 1.7 1992/10/13 11:48:15 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -86,12 +86,12 @@ package jcode;
 ;#		
 ;######################################################################
 
-($version) = ($rcsid =~ /,v (\d+\.\d+)/);
+($version) = ($rcsid =~ /,v ([\d.]+)/);
 $re_sjis_c = '[\201-\237\340-\374][\100-\176\200-\374]';
 $re_sjis_s = "($re_sjis_c)+";
 $re_euc_c  = '[\241-\376][\241-\376]';
 $re_euc_s  = "($re_euc_c)+";
-$re_jin    = '\033\$[\@\B]';
+$re_jin    = '\033\$[\@B]';
 $re_jout   = '\033\([BJ]';
 &jis_inout("\033\$B", "\033(B");
 
@@ -118,9 +118,9 @@ sub jis_inout {
 sub getcode {
     local(*_) = @_;
     return undef unless /[\033\200-\377]/;
+    return 'jis' if /$re_jin|$re_jout/o;
 
     local($sjis, $euc);
-    return 'jis' if /$re_jin|$re_jout/o;
     $sjis += length($&) while /$re_sjis_s/go;
     $euc  += length($&) while /$re_euc_s/go;
     (&max($sjis, $euc), ('euc', undef, 'sjis')[($sjis<=>$euc) + $[ + 1]);

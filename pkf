@@ -8,21 +8,20 @@
 ;#	Maintained by Kazumasa Utashiro <utashiro@sra.co.jp>
 ;#	Software Research Associates, Inc., Japan
 ;#
-;; $rcsid = q$Id: pkf,v 1.6 1992/10/13 04:15:23 utashiro Exp $;
+;; $rcsid = q$Id: pkf,v 1.7 1992/10/13 05:24:59 utashiro Exp $;
+;; $pkf = ('pkf', split('/', $0));
+;;
+;; Usage:				($usage = <<";#-") =~ s/(^|\n);#/\1/g;
+;#	$pkf [option] [-[icode]ocode[in,out]] files
 ;#
-$usage = <<__;
-Usage:
-	pkf [option] [-[icode]ocode[in,out]] files
-
-	icode/ocode is one of [jse] (j=JIS, s=SJIS, e=EUC)
-	ocode `j' can be followed by JIS in/out character
-
-	-b	buffered output (default)
-	-u	unbuffered output
-	-m	dynamic input code recognition
-	-c	print code name
-__
+;#	icode/ocode is one of [jse] (j=JIS, s=SJIS, e=EUC)
+;#	ocode `j' can be followed by JIS in/out character
 ;#
+;#	-b	buffered output (default)
+;#	-u	unbuffered output
+;#	-m	dynamic input code recognition
+;#	-c	print code name
+;#-
 ;# Input Kanji code is recognized automatically if not supplied. 
 ;# Usually this is done only once, but it will be done on each input
 ;# line when dynamic recognition is specified.
@@ -45,30 +44,23 @@ require 'jcode.pl';
 $ocode = 'jis';
 %codename  = ('j', 'jis', 's', 'sjis', 'e', 'euc');
 
-#
-# Option handling
-#
-while (($_ = @ARGV[$[]) =~ /^-.+/) {
-    shift;
-    $debug++		if s/d//g;
-    $dynamic = 1	if s/m//g;
-    $showcode = 1	if s/c//g;
-    $| = ($& eq 'u')	if s/[bu]//g;
-    if (/^-([jse]+)/) {
+;#
+;# Option handling
+;#
+while (($_ = @ARGV[$[]) =~ s/^-(.+)/\1/ && shift) {
+    next if $_ eq '';
+    /^v/ && do { print "$rcsid(jcode.pl=$jcode'version)\n"; exit(0); };
+    s/^[budmc]// && ++$opt{$&} && redo;
+    if (/^([jse]+)/) {
 	($ocode, $icode) = @codename{split(//, reverse($1))};
 	&jcode'jis_inout(split(//, $')) if $';
 	next;
     }
-    if (/-h/i) {
-	print $usage;
-	exit(0);
-    }
-    if (/-v/) {
-	print "$rcsid\n" if $rcsid =~ /:/;
-	print "Version of jcode.pl is $jcode'version\n";
-	exit(0);
-    }
+    print "Usage:\n", $usage;
+    exit(0);
 }
+$| = $opt{'u'} && !$opt{'b'};
+($debug, $dynamic, $showcode) = @opt{'d', 'm', 'c'};
 
 if ($showcode && !$dynamic) {
     while (<>) {
