@@ -1,42 +1,98 @@
 #!/usr/local/bin/perl
+######################################################################
 #
-# kconv.pl: package for kanji code conversion.
+# kconv.pl: perl package for kanji code conversion.
 #	by srekcah@sra.co.jp
 #	Feb 1992
 #
-# This package can be saved to separate file like 'kconv.pl' and used
-# by require 'kconv.pl'.
+#	Maintained by utashiro@sra.co.jp
+#	Last modified Feb 12, 1992
 #
-# Interface:
-#	kconv'kcode(*line)
-#			return 'jis', 'sjis', 'euc' or undef according to
-#			kanji code in line.
+######################################################################
 #
-#	kconv'kconv(*line, $ocode [, $icode])
-#			convert line in any kanji code to specified code in
-#			$ocode.  $ocode is 'jis', 'sjis' or 'euc'.  Input
-#			code is recognized automatically from line itself
-#			when $icode is not supplied.  $icode also can be
-#			specified but xxx2yyy routine is more efficient.
-#			Returns input code.
+# INTERFACE:
 #
-#	kconv'xxx2yyy(*line)
-#			convert kanji code from xxx to yyy.  xxx and yyy
-#			are one of 'jis', 'sjis' or 'euc.
+#	&kconv'kcode(*line)
+#		Return 'jis', 'sjis', 'euc' or undef according to
+#		kanji code in $line.
 #
-#	kconv'jisinout($in, $out)
-#			Set JIS in and out sequences.  Default is "ESC-$-B"
-#			and "ESC-(-B". Returns current sequences.
+#	&kconv'kconv(*line, $ocode [, $icode])
+#		Convert line in any kanji code to specified code in
+#		$ocode.  $ocode is 'jis', 'sjis' or 'euc'.  Input code
+#		is recognized automatically from line itself when
+#		$icode is not supplied.  $icode also can be specified
+#		but xxx2yyy routine is more efficient.
 #
+#		Returns a list of pointer of convert subroutine and
+#		input code;
+#
+#	&kconv'xxx2yyy(*line)
+#		Convert kanji code from xxx to yyy.  xxx and yyy are
+#		one of 'jis', 'sjis' or 'euc.  These subroutines
+#		return number of converted substrings.  So return
+#		value 0 means the line was not converted.
+#
+#	&kconv'jisinout($in, $out)
+#		Set or inquire JIS start and end sequences.  Default
+#		is "ESC-$-B" and "ESC-(-B".  If you supplied only one
+#		character, "ESC-$" and "ESC-(" is added as a prefix
+#		for each character respectively.
+#
+#	$kconv'convf{'xxx', 'yyy'}
+#		The value of this associative array is pointer to the
+#		subroutine kconv'xxx2yyy().
+#
+######################################################################
+#
+# SAMPLES
+#
+# Convert any Kanji code to JIS and print each line with code name.
+#
+#	while (<>) {
+#	    $code = &kconv'kconv(*_, 'jis');
+#	    print $code, "\t", $_;
+#	}
+#	
+# Convert all lines to JIS according to the first recognized line.
+#
+#	while (<>) {
+#	    print, next unless /[\033\200-\377]/;
+#	    (*f, $icode) = &kconv'kconv(*_, 'jis');
+#	    print;
+#	    defined(&f) || next;
+#	    while (<>) { &f(*_); print; }
+#	    last;
+#	}
+#
+# The safest way for converting to JIS
+#
+#	while (<>) {
+#	    ($matched, $code) = &kconv'kcode(*_);
+#	    print, next unless (@buf || $matched);
+#	    push(@readahead, $_);
+#	    next unless $code;
+#	    eval "&kconv'${code}2jis(*_), print while (\$_ = shift(\@buf));";
+#	    eval "&kconv'${code}2jis(*_), print while (\$_ = <>);";
+#	    last;
+#	}
+#		
+######################################################################
+
 package kconv;
 
 $re_sjis_c = '[\201-\237\340-\374][\100-\176\200-\374]';
 $re_sjis_s = "($re_sjis_c)+";
-$re_euc_c  = '[\241-\376]{2}';
+$re_euc_c  = '[\241-\376][\241-\376]';
 $re_euc_s  = "($re_euc_c)+";
 $re_jin    = '\033\$[\@\B]';
 $re_jout   = '\033\([BJ]';
-($jin, $jout) = ("\033\$B", "\033(B");
+&jisinout("\033\$B", "\033(B");
+
+for $from ('jis', 'sjis', 'euc') {
+    for $to ('jis', 'sjis', 'euc') {
+	eval "\$convf{$from, $to} = *${from}2${to};";
+    }
+}
 
 #
 # Set JIS in and out final characters.
@@ -54,6 +110,7 @@ sub jisinout {
 #
 sub kcode {
     local(*_, $sjis, $euc) = @_;
+    return undef unless /[\033\200-\377]/;
     return 'jis' if /$re_jin|$re_jout/o;
     $sjis = length($&) if /$re_sjis_s/o;
     $euc = length($&) if /$re_euc_s/o;
@@ -61,7 +118,7 @@ sub kcode {
 	$sjis = &max($sjis, length($&)) while /$re_sjis_s/go;
 	$euc = &max($euc, length($&)) while /$re_euc_s/go;
     }
-    return ('euc', undef, 'sjis')[($sjis <=> $euc) + $[ + 1];
+    return (&max($sjis, $euc), ('euc', undef, 'sjis')[($sjis<=>$euc)+$[+1]);
 }
 sub max { $_[ $[ + ($_[$[] < $_[$[+1]) ]; }
 
@@ -69,12 +126,12 @@ sub max { $_[ $[ + ($_[$[] < $_[$[+1]) ]; }
 # Convert any code to specified code
 #
 sub kconv {
-    local(*_, $ocode, $icode, $conv) = @_;
-    return undef unless ($icode = $icode || &kcode(*_));
+    local(*_, $ocode, $icode) = @_;
+    return (undef, undef) unless ($icode = $icode || &kcode(*_));
     $ocode = 'jis' unless $ocode;
-    $convf = "${icode}2${ocode}";
-    do $convf(*_);
-    return $icode;
+    local(*convf) = $convf{$icode, $ocode};
+    do convf(*_);
+    return (*convf, $icode);
 }
 
 #
@@ -191,8 +248,8 @@ sub e2s {
 #
 # SJIS to SJIS, EUC to EUC
 #
-sub sjis2sjis { 1; }
-sub euc2euc { 1; }
+sub sjis2sjis { 0; }
+sub euc2euc { 0; }
 
 1;
 ######################################################################
@@ -260,17 +317,14 @@ while (<>) {
     $c = &kconv'kconv(*_, $ocode), print($showcode ? "$c\t" : '', $_), next
 	if $dynamic;
     $showcode || print, next if (!@readahead && !/[\033\200-\377]/);
-    if ($icode) {
-	print("$icode\n"), exit 0 if $showcode;
-	$convf = "kconv'".$icode.'2'.$ocode;
-	printf STDERR "in=$icode, out=$ocode, f=$convf\n" if $debug;
-	eval "do \$convf(*_), print while (\$_ = shift(\@readahead))";
-	eval "do \$convf(*_), print while (<>)";
-	exit $!;
-    } else {
-	push(@readahead, $_) unless $showcode;
-	redo if $icode = &kconv'kcode(*_);
-    }
+    push(@readahead, $_) unless $showcode;
+    next unless ($icode || ($icode = &kconv'kcode(*_)));
+    print("$icode\n"), exit 0 if $showcode;
+    *convf = $kconv'convf{$icode, $ocode};
+    printf STDERR "in=$icode, out=$ocode, f=$convf\n" if $debug;
+    do convf(*_), print while ($_ = shift(@readahead));
+    do convf(*_), print while (<>);
+    last;
 }
 print @readahead;
 exit $!;
