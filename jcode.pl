@@ -3,9 +3,9 @@ package jcode;
 ;#
 ;# jcode.pl: Perl library for Japanese character code conversion
 ;#
-;# Copyright (c) 1995,1996,1997 Kazumasa Utashiro <utashiro@iij.ad.jp>
+;# Copyright (c) 1995,1996,1997,1998 Kazumasa Utashiro <utashiro@iij.ad.jp>
 ;# Internet Initiative Japan Inc.
-;# 3-13 Kanda Nishiki-cho, Chiyoda-ku, Tokyo 101, Japan
+;# 3-13 Kanda Nishiki-cho, Chiyoda-ku, Tokyo 101-0054, Japan
 ;#
 ;# Copyright (c) 1992,1993,1994 Kazumasa Utashiro
 ;# Software Research Associates, Inc.
@@ -20,7 +20,7 @@ package jcode;
 ;# retained.  THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND
 ;# ANY EXPRESS OR IMPLIED WARRANTIES ARE DISCLAIMED.
 ;#
-;; $rcsid = q$Id: jcode.pl,v 2.6 1997/12/24 17:01:11 utashiro Exp $;
+;; $rcsid = q$Id: jcode.pl,v 2.7 1998/08/12 08:35:21 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -55,9 +55,9 @@ package jcode;
 ;#		See above).  $icode also can be specified, but xxx2yyy
 ;#		routine is more efficient when both codes are known.
 ;#
-;#		It returns a list of pointer of convert subroutine and
-;#		input code.  It means that this routine returns the
-;#		input code of the line in scalar context.
+;#		It returns the code of input string in scalar context,
+;#		and a list of pointer of convert subroutine and the
+;#		input code in array context.
 ;#
 ;#		See next paragraph for $option parameter.
 ;#
@@ -179,7 +179,7 @@ package jcode;
 ;#	while (<>) {
 ;#	    ($matched, $code) = &jcode'getcode(*_);
 ;#	    print, next unless (@buf || $matched);
-;#	    push(@readahead, $_);
+;#	    push(@buf, $_);
 ;#	    next unless $code;
 ;#	    eval "&jcode'${code}2jis(*_), print while (\$_ = shift(\@buf));";
 ;#	    eval "&jcode'${code}2jis(*_), print while (\$_ = <>);";
@@ -227,7 +227,7 @@ sub init {
 
     # X0201 -> X0208 KANA conversion table.  Looks weird?  Not that
     # much.  This is simply JIS text without escape sequences.
-    ($h2z_high = $h2z = <<'__TABLE_END__') =~ tr/\021-\176/\221-\376/;
+    ($h2z_high = $h2z = <<'__TABLE_END__') =~ tr/\041-\176/\241-\376/;
 !	!#	$	!"	%	!&	"	!V	#	!W
 ^	!+	_	!,	0	!<
 '	%!	(	%#	)	%%	*	%'	+	%)
@@ -306,7 +306,7 @@ sub getcode {
 	local($sjis, $euc);
 
 	$sjis += length($&) while /($re_sjis_c)+/go;
-	$euc  += length($&) while /($re_euc_c)+/go;
+	$euc  += length($&) while /($re_euc_c|$re_euc_kana)+/go;
 
 	$matched = &max($sjis, $euc);
 	$code = ('euc', undef, 'sjis')[($sjis<=>$euc) + $[ + 1];
@@ -324,9 +324,9 @@ sub convert {
     return (undef, $icode) if $icode eq 'binary';
     $ocode = 'jis' unless $ocode;
     $ocode = $icode if $ocode eq 'noconv';
-    local(*convf) = $convf{$icode, $ocode};
-    do convf(*_, $opt);
-    (*convf, $icode);
+    local(*f) = $convf{$icode, $ocode};
+    do f(*_, $opt);
+    wantarray ? (*f, $icode) : $icode;
 }
 
 ;#
