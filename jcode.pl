@@ -26,7 +26,7 @@ package jcode;
 ;#
 ;#	ftp://ftp.iij.ad.jp/pub/IIJ/dist/utashiro/perl/
 ;#
-;; $rcsid = q$Id: jcode.pl,v 2.13.1.2 2002/04/07 07:18:47 utashiro Exp $;
+;; $rcsid = q$Id: jcode.pl,v 2.13.1.3 2002/04/07 07:23:44 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -111,12 +111,12 @@ package jcode;
 ;#
 ;#	&jcode'cache()
 ;#	&jcode'nocache()
-;#	&jcode'flush()
+;#	&jcode'flushcache()
 ;#		Usually, converted character is cached in memory to
 ;#		avoid same calculations have to be done many times.
 ;#		To disable this caching, call &jcode'nocache().  It
 ;#		can be revived by &jcode'cache() and cache is flushed
-;#		by calling &jcode'flush().  &cache() and &nocache()
+;#		by calling &jcode'flushcache().  &cache() and &nocache()
 ;#		functions return previous caching state.
 ;#
 ;#	---------------------------------------------------------------
