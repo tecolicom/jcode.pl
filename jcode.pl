@@ -26,7 +26,7 @@ package jcode;
 ;#
 ;#	ftp://ftp.iij.ad.jp/pub/IIJ/dist/utashiro/perl/
 ;#
-;; $rcsid = q$Id: jcode.pl,v 2.13 2000/09/29 16:10:05 utashiro Exp $;
+;; $rcsid = q$Id: jcode.pl,v 2.13.1.1 2002/04/07 07:14:57 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -727,8 +727,9 @@ sub tr {
     $jis++, &jis2euc(*s) if $s =~ /$re_jp|$re_asc|$re_kana/o;
     $jis++ if $to =~ /$re_jp|$re_asc|$re_kana/o;
 
-    if (!defined($prev_from) || $from ne $prev_from || $to ne $prev_to) {
-	($prev_from, $prev_to) = ($from, $to);
+    if (!defined($prev_from) ||
+	$from ne $prev_from || $to ne $prev_to || $opt ne $prev_opt) {
+	($prev_from, $prev_to, $prev_opt) = ($from, $to, $opt);
 	undef %table;
 	&_maketable;
     }
