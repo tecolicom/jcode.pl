@@ -15,12 +15,12 @@ package jcode;
 ;# address was a pen name for group of individuals and it is no longer
 ;# valid.
 ;#
-;# Use and redistribution for any purpose, without significant
+;# Use and redistribution for ANY PURPOSE, without significant
 ;# modification, is granted as long as all copyright notices are
 ;# retained.  THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND
 ;# ANY EXPRESS OR IMPLIED WARRANTIES ARE DISCLAIMED.
 ;#
-;; $rcsid = q$Id: jcode.pl,v 2.5 1997/09/10 04:28:16 utashiro Exp $;
+;; $rcsid = q$Id: jcode.pl,v 2.6 1997/12/24 17:01:11 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -30,6 +30,15 @@ package jcode;
 ;#		Return 'jis', 'sjis', 'euc' or undef according to
 ;#		Japanese character code in $line.  Return 'binary' if
 ;#		the data has non-character code.
+;#
+;#		When evaluated in array context, it returns a list
+;#		contains two items.  First value is the number of
+;#		characters which matched to the expected code, and
+;#		second value is the code name.  It is useful if and
+;#		only if the number is not 0 and the code is undef, and
+;#		the case means it couldn't tell 'euc' or 'sjis'
+;#		because the evaluation score was exactly same.  This
+;#		interface should be too tricky, though.
 ;#
 ;#		Code detection between euc and sjis is very difficult
 ;#		or sometimes impossible or even lead to wrong result
@@ -279,14 +288,30 @@ sub get_inout {
 ;#
 sub getcode {
     local(*_) = @_;
-    return undef unless /[\e\200-\377]/;
-    return 'jis' if /$re_jp|$re_asc|$re_kana/o;
-    return 'binary' if /$re_bin/o;
+    local($matched, $code);
 
-    local($sjis, $euc);
-    $sjis += length($&) while /($re_sjis_c)+/go;
-    $euc  += length($&) while /($re_euc_c)+/go;
-    (&max($sjis, $euc), ('euc', undef, 'sjis')[($sjis<=>$euc) + $[ + 1]);
+    if (!/[\e\200-\377]/) {	# not Japanese
+	$matched = 0;
+	$code = undef;
+    }				# 'jis'
+    elsif (/$re_jp|$re_asc|$re_kana/o) {
+	$matched = 1;
+	$code = 'jis';
+    }
+    elsif (/$re_bin/o) {	# 'binary'
+	$matched = 0;
+	$code = 'binary';
+    }
+    else {			# should be 'euc' or 'sjis'
+	local($sjis, $euc);
+
+	$sjis += length($&) while /($re_sjis_c)+/go;
+	$euc  += length($&) while /($re_euc_c)+/go;
+
+	$matched = &max($sjis, $euc);
+	$code = ('euc', undef, 'sjis')[($sjis<=>$euc) + $[ + 1];
+    }
+    wantarray ? ($matched, $code) : $code;
 }
 sub max { $_[ $[ + ($_[$[] < $_[$[+1]) ]; }
 
