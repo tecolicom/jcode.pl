@@ -26,7 +26,7 @@ package jcode;
 ;#
 ;#	ftp://ftp.iij.ad.jp/pub/IIJ/dist/utashiro/perl/
 ;#
-;; $rcsid = q$Id: jcode.pl,v 2.13.1.3 2002/04/07 07:23:44 utashiro Exp $;
+;; $rcsid = q$Id: jcode.pl,v 2.13.1.4 2002/04/07 07:27:00 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -190,7 +190,7 @@ package jcode;
 ;#	jcode::get_inout($string)
 ;#	jcode::cache()
 ;#	jcode::nocache()
-;#	jcode::flush()
+;#	jcode::flushcache()
 ;#	jcode::h2z_xxx(\$line)
 ;#	jcode::z2h_xxx(\$line)
 ;#	&{$jcode::z2hf{'xxx'}}(\$line)
