@@ -8,7 +8,7 @@
 ;#	Maintained by Kazumasa Utashiro <utashiro@sra.co.jp>
 ;#	Software Research Associates, Inc., Japan
 ;#
-;; $rcsid = q$Id: pkf,v 1.8 1993/06/23 02:16:51 utashiro Exp $;
+;; $rcsid = q$Id: pkf,v 1.9 1995/05/31 07:38:54 utashiro Exp $;
 ;; $pkf = ('pkf', split('/', $0));
 ;;
 ;; Usage:				($usage = <<";#-") =~ s/(^|\n);#/\1/g;
@@ -65,18 +65,25 @@ $| = $opt{'u'} && !$opt{'b'};
 ($debug, $dynamic, $showcode, $showseq) = @opt{'d', 'm', 'c', 'v'};
 
 if ($showcode && !$dynamic) {
-    while (<>) {
-	next unless $icode = &jcode'getcode(*_) || (eof && "ascii"); #'
-	print $ARGV, ": " if @ARGV .. 0;
-	print $icode;
-	if ($showseq && $icode eq 'jis') {
-	    local($jin, $jout) = &jcode'get_inout($_); #'
-	    $jin =~ s/\e/ESC/g;
-	    $jout =~ s/\e/ESC/g;
-	    print ' [', $jin, ', ', $jout, ']';
-	}
-	print"\n";
-	close ARGV;
+    while (defined($file = shift)) {
+	print "$file: " if @ARGV .. undef;
+	if (-d $file) { print "directory\n";         next; }
+	unless (-f _) { print "not a normal file\n"; next; }
+	unless (-s _) { print "empty\n";             next; }
+	open(F, $file) || do { warn "$file: $!\n"; next; };
+	while (<F>) {
+	    next unless $icode = &jcode'getcode(*_) || (eof && "ascii"); #'
+	    print $icode;
+	    if ($showseq && $icode eq 'jis') {
+		local($jin, $jout) = &jcode'get_inout($_); #'
+		$jin =~ s/\e/ESC/g;
+		$jout =~ s/\e/ESC/g;
+		print ' [', $jin, ', ', $jout, ']';
+	    }
+	    print "\n";
+	    last;
+	};
+	close(F);
     }
     exit 0;
 }

@@ -3,13 +3,15 @@ package jcode;
 ;#
 ;# jcode.pl: Japanese character code conversion library
 ;#
-;# Copyright (c) 1991,1992 Software Research Associates, Inc.
-;#	Original by srekcah@sra.co.jp, Feb 1992
+;# Copyright (c) 1995 Kazumasa Utashiro <utashiro@iij.co.jp>
+;# Internet Initiative Japan Inc.
+;# Sanban-cho, Chiyoda-ku, Tokyo 102, Japan
 ;#
-;#	Maintained by Kazumasa Utashiro <utashiro@sra.co.jp>
-;#	Software Research Associates, Inc., Japan
+;# Copyright (c) 1992,1993,1994 Kazumasa Utashiro
+;# Software Research Associates, Inc.
+;# Original by srekcah@sra.co.jp, Feb 1992
 ;#
-;; $rcsid = q$Id: jcode.pl,v 1.9 1994/02/14 06:16:29 utashiro Exp $;
+;; $rcsid = q$Id: jcode.pl,v 1.10 1995/11/30 16:32:45 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -17,11 +19,12 @@ package jcode;
 ;#
 ;#	&jcode'getcode(*line)
 ;#		Return 'jis', 'sjis', 'euc' or undef according to
-;#		Japanese character code in $line.
+;#		Japanese character code in $line.  Return 'binary' if
+;#		the data has non-character code.
 ;#
 ;#	&jcode'convert(*line, $ocode [, $icode])
 ;#		Convert the line in any Japanese code to specified
-;#		code in second argument $ocode.  $ocode is one of
+;#		code in second argument $ocode.  $ocode is any of
 ;#		'jis', 'sjis' or 'euc'.  Input code is recognized
 ;#		automatically from the line itself when $icode is not
 ;#		supplied.  $icode also can be specified, but xxx2yyy
@@ -115,6 +118,7 @@ sub init {
     $re_euc_s  = "($re_euc_c)+";
     $re_jin    = '\033\$[\@B]';
     $re_jout   = '\033\([BJ]';
+    $re_binary = '[\000-\006\177\377]';
     &jis_inout("\033\$B", "\033(B");
 
     for $from ('jis', 'sjis', 'euc') {
@@ -152,6 +156,7 @@ sub getcode {
     local(*_) = @_;
     return undef unless /[\033\200-\377]/;
     return 'jis' if /$re_jin|$re_jout/o;
+    return 'binary' if /$re_binary/o;
 
     local($sjis, $euc);
     $sjis += length($&) while /$re_sjis_s/go;
@@ -166,6 +171,7 @@ sub max { $_[ $[ + ($_[$[] < $_[$[+1]) ]; }
 sub convert {
     local(*_, $ocode, $icode) = @_;
     return (undef, undef) unless $icode = $icode || &getcode(*_);
+    return (undef, $icode) if $icode eq 'binary';
     $ocode = 'jis' unless $ocode;
     local(*convf) = $convf{$icode, $ocode};
     do convf(*_);
