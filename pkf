@@ -1,14 +1,21 @@
 #!/usr/local/bin/perl
+;######################################################################
 ;#
 ;# pkf: Perl Kanji Filter
+;#
+;# Copyright (c) 1995-1996 Kazumasa Utashiro <utashiro@iij.ad.jp>
+;# Internet Initiative Japan Inc.
+;# Sanbancho Annex Bldg. 1-4, Sanban-cho, Chiyoda-ku, Tokyo 102, Japan
 ;#
 ;# Copyright (c) 1991,1992 Software Research Associates, Inc.
 ;#	by srekcah@sra.co.jp, Febuary 1992
 ;#
-;#	Maintained by Kazumasa Utashiro <utashiro@sra.co.jp>
-;#	Software Research Associates, Inc., Japan
+;# Redistribution for any purpose, without significant modification,
+;# is granted as long as all copyright notices are retained.  THIS
+;# SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
+;# IMPLIED WARRANTIES ARE DISCLAIMED.
 ;#
-;; $rcsid = q$Id: pkf,v 1.10 1996/08/14 17:28:00 utashiro Exp $;
+;; $rcsid = q$Id: pkf,v 2.0 1996/10/02 16:08:28 utashiro Rel $;
 ;; $pkf = ('pkf', split('/', $0));
 ;;
 ;; Usage:				($usage = <<";#-") =~ s/(^|\n);#/\1/g;
@@ -21,7 +28,10 @@
 ;#	-u	unbuffered output
 ;#	-m	dynamic input code recognition
 ;#	-c	print code name
-;#	-v	print escape sequences used in JIS when used along with -c.
+;#	-v	print escape sequences used in JIS when used along with -c
+;#	-n	no code conversion (use original code)
+;#	-Z	convert 1-byte (hankaku) kana to 2-byte (zenkaku) kana
+;#	-H	convert 2-byte (zenkaku) kana to 1-byte (hankaku) kana
 ;#
 ;#	-f [unix, mac, dos]
 ;#		convert eol string to \\n, \\r, \\r\\n respectively.
@@ -49,7 +59,7 @@
 require 'jcode.pl';
 
 $ocode = 'jis';
-%codename  = ('j', 'jis', 's', 'sjis', 'e', 'euc');
+%codename  = ('j', 'jis', 's', 'sjis', 'e', 'euc', 'n', 'noconv');
 %eol = (
     'unix', "\n", 'mac', "\r", 'dos',  "\r\n",
     'nl',   "\n", 'cr',  "\r", 'crnl', "\r\n",
@@ -60,7 +70,7 @@ $ocode = 'jis';
 ;#
 while (($_ = @ARGV[$[]) =~ s/^-(.+)/\1/ && shift) {
     next if $_ eq '';
-    s/^[budmcv]// && ++$opt{$&} && redo;
+    s/^[budmcvZH]// && ++$opt{$&} && redo;
     if (s/^f(.*)//) {
 	($eol = $1 || shift) =~ tr/A-Z/a-z/;
 	unless (defined($eol) && defined($eol{$eol})) {
@@ -68,7 +78,7 @@ while (($_ = @ARGV[$[]) =~ s/^-(.+)/\1/ && shift) {
 	}
 	next;
     }
-    if (/^([jse]+)/) {
+    if (/^([jsen]+)/) {
 	($ocode, $icode) = @codename{split(//, reverse($1))};
 	&jcode'jis_inout(split(//, $')) if $';
 	next;
@@ -78,6 +88,7 @@ while (($_ = @ARGV[$[]) =~ s/^-(.+)/\1/ && shift) {
 }
 $| = $opt{'u'} && !$opt{'b'};
 ($debug, $dynamic, $showcode, $showseq) = @opt{'d', 'm', 'c', 'v'};
+$convopt = $opt{'Z'} ? 'z' : $opt{'H'} ? 'h' : undef;
 
 if ($showcode && !$dynamic) {
     @ARGV = ('-') unless @ARGV;
@@ -112,15 +123,19 @@ if ($eol) {
 }
 
 while (<>) {
-    $c = &jcode'convert(*_, $ocode), print($showcode ? "$c\t" : '', $_), next
-	if $dynamic;
+    if ($dynamic) {
+	$c = &jcode'convert(*_, $ocode, $icode, $convopt);
+	print($showcode ? "$c\t" : '', $_);
+	next;
+    }
     $showcode || print, next if !@readahead && !/[\033\200-\377]/;
     push(@readahead, $_) unless $showcode;
     next unless $icode || ($icode = &jcode'getcode(*_));
+    $ocode = $icode if $ocode eq 'noconv';
     *convf = $jcode'convf{$icode, $ocode};
     printf STDERR "in=$icode, out=$ocode, f=$convf\n" if $debug;
-    do convf(*_), print while $_ = shift(@readahead);
-    do convf(*_), print while <>;
+    do convf(*_, $convopt), print while $_ = shift(@readahead);
+    do convf(*_, $convopt), print while <>;
     last;
 }
 print @readahead;
