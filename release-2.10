@@ -1,0 +1,51 @@
+==============================================================================
+2.10 (1999/01/10 13:43:14)
+==============================================================================
+Return-Path: utashiro@iij.ad.jp
+X-Newsgroups: fj.comp.lang.perl,fj.sources
+In-Reply-To: <19981226011652M.utashiro@iij.ad.jp>
+References: <19981226011652M.utashiro@iij.ad.jp>
+Mime-Version: 1.0
+Message-Id: <19990110231321Q.utashiro@iij.ad.jp>
+X-Dispatcher: imput version 981124(IM104)
+Lines: 29
+Content-Type: Multipart/Mixed;
+	boundary="--Next_Part(Sun_Jan_10_23:10:31_1999_266)--"
+Content-Transfer-Encoding: 7bit
+Subject: jcode.pl-2.10 released
+From: Kazumasa Utashiro <utashiro@iij.ad.jp>
+Cc: utashiro@iij.ad.jp
+Date: 10 Jan 1999 23:13:21 +0900
+X-Mailer: Mew version 1.94b2 on Emacs 19.28 / Mule 2.3 (SUETSUMUHANA)
+Followup-To: fj.comp.lang.perl
+
+----Next_Part(Sun_Jan_10_23:10:31_1999_266)--
+Content-Type: Text/Plain; charset=iso-2022-jp
+Content-Transfer-Encoding: 7bit
+
+昨年末にリリースした jcode.pl-2.9 にバグがあることを発見しました。コー
+ド変換には支障がありませんが、&jcode'tr がうまく動作しません。
+
+修正したバージョンを 2.10 として置きましたで、こちらをご利用ください。
+&jcode'tr 関数を使っていなければ何も問題はありませんが、再配付している
+している方は、必ず 2.10 に入れ換えてください。
+
+この件でご迷惑をおかけした方がいましたら、申し訳ありませんでした。反省
+して &jcode'tr 関数のテスト環境も用意したので、今後は大丈夫だと思います。
+
+--utashiro
+
+
+----Next_Part(Sun_Jan_10_23:10:31_1999_266)--
+Content-Type: Message/External-Body; access-type="anon-ftp";
+	name="jcode.pl-2.10";
+	directory="/pub/IIJ/dist/utashiro/perl/";
+	site="ftp.iij.ad.jp"
+Content-Transfer-Encoding: 7bit
+
+Content-Type: Text/Plain
+Content-ID: <13976.45204.266@bbright.iij.ad.jp>
+
+
+----Next_Part(Sun_Jan_10_23:10:31_1999_266)----
+

@@ -3,7 +3,7 @@ package jcode;
 ;#
 ;# jcode.pl: Perl library for Japanese character code conversion
 ;#
-;# Copyright (c) 1995-1998 Kazumasa Utashiro <utashiro@iij.ad.jp>
+;# Copyright (c) 1995-1999 Kazumasa Utashiro <utashiro@iij.ad.jp>
 ;# Internet Initiative Japan Inc.
 ;# 3-13 Kanda Nishiki-cho, Chiyoda-ku, Tokyo 101-0054, Japan
 ;#
@@ -24,7 +24,7 @@ package jcode;
 ;#
 ;#	ftp://ftp.iij.ad.jp/pub/IIJ/dist/utashiro/perl/
 ;#
-;; $rcsid = q$Id: jcode.pl,v 2.9 1998/12/25 15:48:04 utashiro Exp $;
+;; $rcsid = q$Id: jcode.pl,v 2.10 1999/01/10 13:43:14 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -139,11 +139,11 @@ package jcode;
 ;#
 ;#	&jcode'tr(*line, $from, $to [, $option])
 ;#		&jcode'tr emulates tr operator for 2 byte code.  Only 'd'
-;#		is interpreted as option.
+;#		is interpreted as an option.
 ;#
 ;#		Range operator like `A-Z' for 2 byte code is partially
 ;#		supported.  Code must be JIS or EUC, and first byte
-;#		should be same on first and last character.
+;#		have to be same on first and last character.
 ;#
 ;#		CAUTION: Handling range operator is a kind of trick
 ;#		and it is not perfect.  So if you need to transfer `-' 
@@ -698,7 +698,7 @@ sub _maketable {
     &jis2euc(*to) if $to =~ /$re_jp|$re_asc|$re_kana/o;
     &jis2euc(*from) if $from =~ /$re_jp|$re_asc|$re_kana/o;
 
-    grep(s/(([\200-\377])[\200-\377]-\1[\200-\377])/&_expnd2($1)/ge,$from,$to);
+    grep(s/(([\200-\377])[\200-\377]-\2[\200-\377])/&_expnd2($1)/ge,$from,$to);
     grep(s/($ascii-$ascii)/&_expnd1($1)/geo,$from,$to);
 
     @to   = $to   =~ /[\200-\377][\000-\377]|[\000-\377]/g;
