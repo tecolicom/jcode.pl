@@ -28,7 +28,7 @@
 #
 #	&kconv'xxx2yyy(*line)
 #		Convert kanji code from xxx to yyy.  xxx and yyy are
-#		one of 'jis', 'sjis' or 'euc.  These subroutines
+#		one of "jis", "sjis" or "euc".  These subroutines
 #		return number of converted substrings.  So return
 #		value 0 means the line was not converted.
 #
@@ -152,19 +152,9 @@ sub sjis2jis {
 }
 sub _sjis2jis {
     local($_) = @_;
-    s/../$s2j{$&}||&s2j($&)/geo;
+    s/../$s2e{$&}||&s2e($&)/geo;
+    tr/\241-\376/\041-\176/;
     $jin . $_ . $jout;
-}
-sub s2j {
-    ($c1, $c2) = unpack('CC', $code = shift);
-    if ($c2 >= 0x9f) {
-	$c1 = ($c1 * 2 - ($c1 >= 0xe0 ? 0xe0 : 0x60)) & 0x7f;
-	$c2 -= 0x7e;
-    } else {
-	$c1 = ($c1 * 2 - ($c1 >= 0xe0 ? 0xe1 : 0x61)) & 0x7f;
-	$c2 = ($c2 + 0x60 + ($c2 < 0x7f)) & 0x7f;
-    }
-    $s2j{$code} = pack('cc', $c1, $c2);
 }
 
 #
