@@ -26,7 +26,7 @@ package jcode;
 ;#
 ;#	ftp://ftp.iij.ad.jp/pub/IIJ/dist/utashiro/perl/
 ;#
-;; $rcsid = q$Id: jcode.pl,v 2.11 1999/12/26 17:16:47 utashiro Exp $;
+;; $rcsid = q$Id: jcode.pl,v 2.12 2000/09/28 06:44:48 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -257,7 +257,7 @@ package jcode;
 ;# Initialize variables.
 ;#
 sub init {
-    $version = $rcsid =~ /,v ([\d.]+)/ ? $1 : 'unkown';
+    $version = $rcsid =~ /,v ([\d.]+)/ ? $1 : 'unknown';
 
     $re_bin  = '[\000-\006\177\377]';
 
@@ -668,7 +668,7 @@ sub _z2h_jis {
 }
 sub __z2h_jis {
     local($s) = @_;
-    return $esc_0208 . $s unless /^%/ || $s =~ /^![\#\"&VW+,<]/;
+    return $esc_0208 . $s unless $s =~ /^%/ || $s =~ /^![\#\"&VW+,<]/;
     $n += length($s) / 2;
     $s =~ s/(..)/$z2h{$1}/g;
     $esc_kana . $s;
