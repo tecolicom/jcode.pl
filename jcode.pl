@@ -11,7 +11,12 @@ package jcode;
 ;# Software Research Associates, Inc.
 ;# Original by srekcah@sra.co.jp, Feb 1992
 ;#
-;; $rcsid = q$Id: jcode.pl,v 1.11 1996/02/08 06:31:27 utashiro Exp $;
+;# Redistribution for any purpose, without significant modification,
+;# is granted as long as all copyright notices are retained.  THIS
+;# SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
+;# IMPLIED WARRANTIES ARE DISCLAIMED.
+;#
+;; $rcsid = q$Id: jcode.pl,v 1.12 1996/02/13 17:48:48 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -56,6 +61,16 @@ package jcode;
 ;#		The value of this associative array is pointer to the
 ;#		subroutine jcode'xxx2yyy().
 ;#
+;#	&jcode'cache()
+;#	&jcode'nocache()
+;#	&jcode'flush()
+;#		Usually, converted character is cached in memory to
+;#		avoid same calculations have to be done many times.
+;#		To disable this caching, call &jcode'nocache().  It
+;#		can be revived by &jcode'cache() and cache is flushed
+;#		by calling &jcode'flush().  &cache() and &nocache()
+;#		functions return previous caching state.
+;#
 ;#	---------------------------------------------------------------
 ;#
 ;#	&jcode'tr(*line, $from, $to [, $option]);
@@ -94,7 +109,7 @@ package jcode;
 ;#	    last;
 ;#	}
 ;#
-;# The safest way for converting to JIS
+;# The safest way for converting to JIS.
 ;#
 ;#	while (<>) {
 ;#	    ($matched, $code) = &jcode'getcode(*_);
@@ -128,6 +143,7 @@ sub init {
     $re_jout   = '\033\([BJ]';
     $re_binary = '[\000-\006\177\377]';
     &jis_inout("\033\$B", "\033(B");
+    $cache = 1;
 
     for $from ('jis', 'sjis', 'euc') {
 	for $to ('jis', 'sjis', 'euc') {
@@ -257,7 +273,7 @@ sub sjis2euc {
     s/$re_sjis_c/$s2e{$&}||&s2e($&)/geo;
 }
 sub s2e {
-    ($c1, $c2) = unpack('CC', $code = shift);
+    local($c1, $c2) = unpack('CC', $code = shift);
     if ($c2 >= 0x9f) {
 	$c1 = $c1 * 2 - ($c1 >= 0xe0 ? 0xe0 : 0x60);
 	$c2 += 2;
@@ -265,7 +281,11 @@ sub s2e {
 	$c1 = $c1 * 2 - ($c1 >= 0xe0 ? 0xe1 : 0x61);
 	$c2 += 0x60 + ($c2 < 0x7f);
     }
-    $s2e{$code} = pack('CC', $c1, $c2);
+    if ($cache) {
+	$s2e{$code} = pack('CC', $c1, $c2);
+    } else {
+	pack('CC', $c1, $c2);
+    }
 }
 
 ;#
@@ -276,7 +296,7 @@ sub euc2sjis {
     s/$re_euc_c/$e2s{$&}||&e2s($&)/geo;
 }
 sub e2s {
-    ($c1, $c2) = unpack('CC', $code = shift);
+    local($c1, $c2) = unpack('CC', $code = shift);
     if ($c1 % 2) {
 	$c1 = ($c1>>1) + ($c1 < 0xdf ? 0x31 : 0x71);
 	$c2 -= 0x60 + ($c2 < 0xe0);
@@ -284,7 +304,11 @@ sub e2s {
 	$c1 = ($c1>>1) + ($c1 < 0xdf ? 0x30 : 0x70);
 	$c2 -= 2;
     }
-    $e2s{$code} = pack('CC', $c1, $c2);
+    if ($cache) {
+	$e2s{$code} = pack('CC', $c1, $c2);
+    } else {
+	pack('CC', $c1, $c2);
+    }
 }
 
 ;#
@@ -292,6 +316,20 @@ sub e2s {
 ;#
 sub sjis2sjis { 0; }
 sub euc2euc { 0; }
+
+;#
+;# Cache control functions
+;#
+sub cache {
+    ($cache, $cache = 1)[$[];
+}
+sub nocache {
+    ($cache, $cache = 0)[$[];
+}
+sub flushcache {
+    undef %e2s;
+    undef %s2e;
+}
 
 ;#
 ;# TR function for 2-byte code
