@@ -16,7 +16,7 @@ package jcode;
 ;# SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
 ;# IMPLIED WARRANTIES ARE DISCLAIMED.
 ;#
-;; $rcsid = q$Id: jcode.pl,v 1.12 1996/02/13 17:48:48 utashiro Exp $;
+;; $rcsid = q$Id: jcode.pl,v 1.13 1996/08/14 07:29:23 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -26,6 +26,10 @@ package jcode;
 ;#		Return 'jis', 'sjis', 'euc' or undef according to
 ;#		Japanese character code in $line.  Return 'binary' if
 ;#		the data has non-character code.
+;#
+;#		While this version supports X201 1-byte kana code
+;#		(so-called "hankaku-kana") conversion, it is not used
+;#		for code recognition.
 ;#
 ;#	&jcode'convert(*line, $ocode [, $icode])
 ;#		Convert the line in any Japanese code to specified
@@ -135,14 +139,20 @@ package jcode;
 ;#
 sub init {
     ($version) = ($rcsid =~ /,v ([\d.]+)/);
+
     $re_sjis_c = '[\201-\237\340-\374][\100-\176\200-\374]';
-    $re_sjis_s = "($re_sjis_c)+";
+    $re_sjis_x201 = '[\241-\337]';
+    $re_sjis_s = "($re_sjis_c)+";	# only for backward compatibility
+
     $re_euc_c  = '[\241-\376][\241-\376]';
-    $re_euc_s  = "($re_euc_c)+";
-    $re_jin    = '\033\$[\@B]';
-    $re_jout   = '\033\([BJ]';
+    $re_euc_x201 = '\216[\241-\337]';
+    $re_euc_s  = "($re_euc_c)+";	# only for backward compatibility
+
+    $re_x201   = '\e\(I';
+    $re_jin    = '\e\$[\@B]';
+    $re_jout   = '\e\([BJ]';
     $re_binary = '[\000-\006\177\377]';
-    &jis_inout("\033\$B", "\033(B");
+    &jis_inout("\e\$B", "\e(B");
     $cache = 1;
 
     for $from ('jis', 'sjis', 'euc') {
@@ -158,8 +168,8 @@ sub init {
 sub jis_inout {
     $jin = shift || $jin;
     $jout = shift || $jout;
-    $jin = "\033\$".$jin if length($jin) == 1;
-    $jout = "\033\(".$jout if length($jout) == 1;
+    $jin = "\e\$".$jin if length($jin) == 1;
+    $jout = "\e\(".$jout if length($jout) == 1;
     ($jin, $jout);
 }
 
@@ -178,13 +188,13 @@ sub get_inout {
 ;#
 sub getcode {
     local(*_) = @_;
-    return undef unless /[\033\200-\377]/;
+    return undef unless /[\e\200-\377]/;
     return 'jis' if /$re_jin|$re_jout/o;
     return 'binary' if /$re_binary/o;
 
     local($sjis, $euc);
-    $sjis += length($&) while /$re_sjis_s/go;
-    $euc  += length($&) while /$re_euc_s/go;
+    $sjis += length($&) while /($re_sjis_c)+/go;
+    $euc  += length($&) while /($re_euc_c)+/go;
     (&max($sjis, $euc), ('euc', undef, 'sjis')[($sjis<=>$euc) + $[ + 1]);
 }
 sub max { $_[ $[ + ($_[$[] < $_[$[+1]) ]; }
@@ -216,13 +226,19 @@ sub jis2jis {
 ;#
 sub sjis2jis {
     local(*_) = @_;
-    s/$re_sjis_s/&_sjis2jis($&)/geo;
+    s/($re_sjis_x201)+|($re_sjis_c)+/&_sjis2jis($&)/geo;
+    s/\e[^\e][^\e](\e[^\e][^\e])/$1/g;		# XXX
 }
 sub _sjis2jis {
     local($_) = @_;
-    s/../$s2e{$&}||&s2e($&)/geo;
-    tr/\241-\376/\041-\176/;
-    $jin . $_ . $jout;
+    if (/^$re_sjis_x201/o) {
+	tr/\241-\337/\041-\137/;
+	"\033(I" . $_ . $jout;
+    } else {
+	s/../$s2e{$&}||&s2e($&)/geo;
+	tr/\241-\376/\041-\176/;
+	$jin . $_ . $jout;
+    }
 }
 
 ;#
@@ -230,12 +246,14 @@ sub _sjis2jis {
 ;#
 sub euc2jis {
     local(*_) = @_;
-    s/$re_euc_s/&_euc2jis($&)/geo;
+    s/($re_euc_x201)+|($re_euc_c)+/&_euc2jis($&)/geo;
+    s/\e[^\e][^\e](\e[^\e][^\e])/$1/g;		# XXX
 }
 sub _euc2jis {
     local($_) = @_;
+    local($start) = tr/\216//d ? "\e(I" : $jin;
     tr/\241-\376/\041-\176/;
-    $jin . $_ . $jout;
+    $start . $_ . $jout;
 }
 
 ;#
@@ -243,11 +261,14 @@ sub _euc2jis {
 ;#
 sub jis2euc {
     local(*_) = @_;
-    s/$re_jin([!-~]*)$re_jout/&_jis2euc($1)/geo;
+    s/($re_jin|$re_jout|$re_x201)([^\e]*)/&_jis2euc($1,$2)/geo;
 }
 sub _jis2euc {
-    local($_) = @_;
-    tr/\041-\176/\241-\376/;
+    local($esc, $_) = @_;
+    unless ($esc =~ /$re_jout/o) {
+	tr/\041-\176/\241-\376/;
+	s/[\241-\337]/\216$&/g if $esc =~ /$re_x201/o;
+    }
     $_;
 }
 
@@ -256,12 +277,17 @@ sub _jis2euc {
 ;#
 sub jis2sjis {
     local(*_) = @_;
-    s/$re_jin([!-~]*)$re_jout/&_jis2sjis($1)/geo;
+    s/($re_jin|$re_jout|$re_x201)([^\e]*)/&_jis2sjis($1,$2)/geo;
 }
 sub _jis2sjis {
-    local($_) = @_;
-    tr/\041-\176/\241-\376/;
-    s/../$e2s{$&}||&e2s($&)/ge;
+    local($esc, $_) = @_;
+    if ($esc =~ /$re_x201/o) {
+	tr/\041-\137/\241-\337/;
+    }
+    elsif ($esc =~ /$re_jin/o) {
+	tr/\041-\176/\241-\376/;
+	s/../$e2s{$&}||&e2s($&)/ge;
+    }
     $_;
 }
 
@@ -270,11 +296,15 @@ sub _jis2sjis {
 ;#
 sub sjis2euc {
     local(*_) = @_;
-    s/$re_sjis_c/$s2e{$&}||&s2e($&)/geo;
+    s/$re_sjis_x201|$re_sjis_c/$s2e{$&}||&s2e($&)/geo;
 }
 sub s2e {
     local($c1, $c2) = unpack('CC', $code = shift);
-    if ($c2 >= 0x9f) {
+
+    if (0xa1 <= $c1 && $c1 <= 0xdf) {
+	$c2 = $c1;
+	$c1 = 0x8e;
+    } elsif ($c2 >= 0x9f) {
 	$c1 = $c1 * 2 - ($c1 >= 0xe0 ? 0xe0 : 0x60);
 	$c2 += 2;
     } else {
@@ -293,11 +323,14 @@ sub s2e {
 ;#
 sub euc2sjis {
     local(*_) = @_;
-    s/$re_euc_c/$e2s{$&}||&e2s($&)/geo;
+    s/$re_euc_c|$re_euc_x201/$e2s{$&}||&e2s($&)/geo;
 }
 sub e2s {
     local($c1, $c2) = unpack('CC', $code = shift);
-    if ($c1 % 2) {
+
+    if ($c1 == 0x8e) {
+	return substr($code, 1, 1);
+    } elsif ($c1 % 2) {
 	$c1 = ($c1>>1) + ($c1 < 0xdf ? 0x31 : 0x71);
 	$c2 -= 0x60 + ($c2 < 0xe0);
     } else {

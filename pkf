@@ -8,7 +8,7 @@
 ;#	Maintained by Kazumasa Utashiro <utashiro@sra.co.jp>
 ;#	Software Research Associates, Inc., Japan
 ;#
-;; $rcsid = q$Id: pkf,v 1.9 1995/05/31 07:38:54 utashiro Exp $;
+;; $rcsid = q$Id: pkf,v 1.10 1996/08/14 17:28:00 utashiro Exp $;
 ;; $pkf = ('pkf', split('/', $0));
 ;;
 ;; Usage:				($usage = <<";#-") =~ s/(^|\n);#/\1/g;
@@ -22,6 +22,10 @@
 ;#	-m	dynamic input code recognition
 ;#	-c	print code name
 ;#	-v	print escape sequences used in JIS when used along with -c.
+;#
+;#	-f [unix, mac, dos]
+;#		convert eol string to \\n, \\r, \\r\\n respectively.
+;#		currently this option can't be used with other options.
 ;#
 ;#$rcsid
 ;#-
@@ -46,6 +50,10 @@ require 'jcode.pl';
 
 $ocode = 'jis';
 %codename  = ('j', 'jis', 's', 'sjis', 'e', 'euc');
+%eol = (
+    'unix', "\n", 'mac', "\r", 'dos',  "\r\n",
+    'nl',   "\n", 'cr',  "\r", 'crnl', "\r\n",
+);
 
 ;#
 ;# Option handling
@@ -53,6 +61,13 @@ $ocode = 'jis';
 while (($_ = @ARGV[$[]) =~ s/^-(.+)/\1/ && shift) {
     next if $_ eq '';
     s/^[budmcv]// && ++$opt{$&} && redo;
+    if (s/^f(.*)//) {
+	($eol = $1 || shift) =~ tr/A-Z/a-z/;
+	unless (defined($eol) && defined($eol{$eol})) {
+	    die("Usage:\n$usage");
+	}
+	next;
+    }
     if (/^([jse]+)/) {
 	($ocode, $icode) = @codename{split(//, reverse($1))};
 	&jcode'jis_inout(split(//, $')) if $';
@@ -65,11 +80,14 @@ $| = $opt{'u'} && !$opt{'b'};
 ($debug, $dynamic, $showcode, $showseq) = @opt{'d', 'm', 'c', 'v'};
 
 if ($showcode && !$dynamic) {
+    @ARGV = ('-') unless @ARGV;
     while (defined($file = shift)) {
-	print "$file: " if @ARGV .. undef;
-	if (-d $file) { print "directory\n";         next; }
-	unless (-f _) { print "not a normal file\n"; next; }
-	unless (-s _) { print "empty\n";             next; }
+	if ($file ne '-') {
+	    print "$file: " if @ARGV .. undef;
+	    if (-d $file) { print "directory\n";         next; }
+	    unless (-f _) { print "not a normal file\n"; next; }
+	    unless (-s _) { print "empty\n";             next; }
+	}
 	open(F, $file) || do { warn "$file: $!\n"; next; };
 	while (<F>) {
 	    next unless $icode = &jcode'getcode(*_) || (eof && "ascii"); #'
@@ -88,6 +106,11 @@ if ($showcode && !$dynamic) {
     exit 0;
 }
 	
+if ($eol) {
+    eval "s/[\r\n]+/$eol{$eol}/g, print while <>";
+    exit;
+}
+
 while (<>) {
     $c = &jcode'convert(*_, $ocode), print($showcode ? "$c\t" : '', $_), next
 	if $dynamic;
