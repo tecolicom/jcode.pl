@@ -11,7 +11,7 @@ package jcode;
 ;# Software Research Associates, Inc.
 ;# Original by srekcah@sra.co.jp, Feb 1992
 ;#
-;; $rcsid = q$Id: jcode.pl,v 1.10 1995/11/30 16:32:45 utashiro Exp $;
+;; $rcsid = q$Id: jcode.pl,v 1.11 1996/02/08 06:31:27 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -55,6 +55,14 @@ package jcode;
 ;#	$jcode'convf{'xxx', 'yyy'}
 ;#		The value of this associative array is pointer to the
 ;#		subroutine jcode'xxx2yyy().
+;#
+;#	---------------------------------------------------------------
+;#
+;#	&jcode'tr(*line, $from, $to [, $option]);
+;#		&jcode'tr emulates tr operator for 2 byte code.  This
+;#		funciton is under construction and doesn't have full
+;#		feature of tr.  Range operator like a-z is not
+;#		supported.  Only 'd' is interpreted as option.
 ;#
 ;#	---------------------------------------------------------------
 ;#
@@ -284,5 +292,29 @@ sub e2s {
 ;#
 sub sjis2sjis { 0; }
 sub euc2euc { 0; }
+
+;#
+;# TR function for 2-byte code
+;#
+sub tr {
+    local(*_, $from, $to, $opt) = @_;
+    local(@from, @to, %table);
+    local($wasjis, $count) = (0, 0);
+    
+    &jis2euc(*_), $wasjis++	if $_    =~ /$re_jin/o;
+    &jis2euc(*from)		if $from =~ /$re_jin/o;
+    &jis2euc(*to), $wasjis++	if $to   =~ /$re_jin/o;
+
+    @from = $from =~ /[\200-\377].|./g;
+    @to = $to =~ /[\200-\377].|./g;
+    push(@to, ($opt =~ /d/ ? '' : $to[$#to]) x (@from - @to)) if @to < @from;
+    @table{@from} = @to;
+
+    s/[\200-\377].|./defined($table{$&}) && ++$count ? $table{$&} : $&/ge;
+
+    &euc2jis(*_) if $wasjis;
+
+    $count;
+}
 
 1;
