@@ -9,7 +9,7 @@ package jcode;
 ;#	Maintained by Kazumasa Utashiro <utashiro@sra.co.jp>
 ;#	Software Research Associates, Inc., Japan
 ;#
-;; $rcsid = q$Id: jcode.pl,v 1.7 1992/10/13 11:48:15 utashiro Exp $;
+;; $rcsid = q$Id: jcode.pl,v 1.8 1993/06/23 02:17:41 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -45,6 +45,9 @@ package jcode;
 ;#		is not a sequence to end JIS code but a sequence to
 ;#		start ASCII code set.  So `in' and `out' are somewhat
 ;#		misleading.
+;#
+;#	&jcode'get_inout($string)
+;#		Get JIS start and end sequences from $string.
 ;#
 ;#	$jcode'convf{'xxx', 'yyy'}
 ;#		The value of this associative array is pointer to the
@@ -109,6 +112,16 @@ sub jis_inout {
     $jout = shift || $jout;
     $jin = "\033\$".$jin if length($jin) == 1;
     $jout = "\033\(".$jout if length($jout) == 1;
+    ($jin, $jout);
+}
+
+;#
+;# Get JIS in and out sequences from the string.
+;#
+sub get_inout {
+    local($jin, $jout);
+    $_[$[] =~ /$re_jin/o && ($jin = $&);
+    $_[$[] =~ /$re_jout/o && ($jout = $&);
     ($jin, $jout);
 }
 

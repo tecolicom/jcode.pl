@@ -8,7 +8,7 @@
 ;#	Maintained by Kazumasa Utashiro <utashiro@sra.co.jp>
 ;#	Software Research Associates, Inc., Japan
 ;#
-;; $rcsid = q$Id: pkf,v 1.7 1992/10/13 05:24:59 utashiro Exp $;
+;; $rcsid = q$Id: pkf,v 1.8 1993/06/23 02:16:51 utashiro Exp $;
 ;; $pkf = ('pkf', split('/', $0));
 ;;
 ;; Usage:				($usage = <<";#-") =~ s/(^|\n);#/\1/g;
@@ -21,6 +21,9 @@
 ;#	-u	unbuffered output
 ;#	-m	dynamic input code recognition
 ;#	-c	print code name
+;#	-v	print escape sequences used in JIS when used along with -c.
+;#
+;#$rcsid
 ;#-
 ;# Input Kanji code is recognized automatically if not supplied. 
 ;# Usually this is done only once, but it will be done on each input
@@ -49,8 +52,7 @@ $ocode = 'jis';
 ;#
 while (($_ = @ARGV[$[]) =~ s/^-(.+)/\1/ && shift) {
     next if $_ eq '';
-    /^v/ && do { print "$rcsid(jcode.pl=$jcode'version)\n"; exit(0); };
-    s/^[budmc]// && ++$opt{$&} && redo;
+    s/^[budmcv]// && ++$opt{$&} && redo;
     if (/^([jse]+)/) {
 	($ocode, $icode) = @codename{split(//, reverse($1))};
 	&jcode'jis_inout(split(//, $')) if $';
@@ -60,13 +62,20 @@ while (($_ = @ARGV[$[]) =~ s/^-(.+)/\1/ && shift) {
     exit(0);
 }
 $| = $opt{'u'} && !$opt{'b'};
-($debug, $dynamic, $showcode) = @opt{'d', 'm', 'c'};
+($debug, $dynamic, $showcode, $showseq) = @opt{'d', 'm', 'c', 'v'};
 
 if ($showcode && !$dynamic) {
     while (<>) {
-	next unless $icode = &jcode'getcode(*_) || (eof && "ascii");
+	next unless $icode = &jcode'getcode(*_) || (eof && "ascii"); #'
 	print $ARGV, ": " if @ARGV .. 0;
-	print $icode, "\n";
+	print $icode;
+	if ($showseq && $icode eq 'jis') {
+	    local($jin, $jout) = &jcode'get_inout($_); #'
+	    $jin =~ s/\e/ESC/g;
+	    $jout =~ s/\e/ESC/g;
+	    print ' [', $jin, ', ', $jout, ']';
+	}
+	print"\n";
 	close ARGV;
     }
     exit 0;
