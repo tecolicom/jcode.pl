@@ -26,7 +26,7 @@ package jcode;
 ;#
 ;#	ftp://ftp.iij.ad.jp/pub/IIJ/dist/utashiro/perl/
 ;#
-;; $rcsid = q$Id: jcode.pl,v 2.13.1.1 2002/04/07 07:14:57 utashiro Exp $;
+;; $rcsid = q$Id: jcode.pl,v 2.13.1.2 2002/04/07 07:18:47 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -516,7 +516,7 @@ sub _jis2sjis {
     local($esc, $s) = @_;
     if ($esc =~ /^$re_jis0212/o) {
 	$s =~ s/../$undef_sjis/g;
-	$n = length;
+	$n = length($s);
     }
     elsif ($esc !~ /^$re_asc/o) {
 	$n += $s =~ tr/\041-\176/\241-\376/;
