@@ -26,7 +26,7 @@ package jcode;
 ;#
 ;#	ftp://ftp.iij.ad.jp/pub/IIJ/dist/utashiro/perl/
 ;#
-;; $rcsid = q$Id: jcode.pl,v 2.13.1.4 2002/04/07 07:27:00 utashiro Exp $;
+;; $rcsid = q$Id: jcode.pl,v 2.13.1.5 2002/04/13 08:04:30 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -213,7 +213,7 @@ package jcode;
 ;# Convert all lines to JIS according to the first recognized line.
 ;#
 ;#	while (defined($s = <>)) {
-;#	    print, next unless $s =~ /[\033\200-\377]/;
+;#	    print, next unless $s =~ /[\x1b\x80-\xff]/;
 ;#	    (*f, $icode) = &jcode'convert(*s, 'jis');
 ;#	    print;
 ;#	    defined(&f) || next;
@@ -259,7 +259,7 @@ package jcode;
 sub init {
     $version = $rcsid =~ /,v ([\d.]+)/ ? $1 : 'unknown';
 
-    $re_bin  = '[\000-\006\177\377]';
+    $re_bin  = '[\x00-\x06\x7f\xff]';
 
     $re_jis0208_1978 = '\e\$\@';
     $re_jis0208_1983 = '\e\$B';
@@ -275,12 +275,12 @@ sub init {
     $esc_asc  = "\e(B";
     $esc_kana = "\e(I";
 
-    $re_sjis_c    = '[\201-\237\340-\374][\100-\176\200-\374]';
-    $re_sjis_kana = '[\241-\337]';
+    $re_sjis_c    = '[\x81-\x9f\xe0-\xfc][\x40-\x7e\x80-\xfc]';
+    $re_sjis_kana = '[\xa1-\xdf]';
 
-    $re_euc_c    = '[\241-\376][\241-\376]';
-    $re_euc_kana = '\216[\241-\337]';
-    $re_euc_0212 = '\217[\241-\376][\241-\376]';
+    $re_euc_c    = '[\xa1-\xfe][\xa1-\xfe]';
+    $re_euc_kana = '\x8e[\xa1-\xdf]';
+    $re_euc_0212 = '\x8f[\xa1-\xfe][\xa1-\xfe]';
 
     # Use `geta' for undefined character code
     $undef_sjis = "\x81\xac";
@@ -289,7 +289,7 @@ sub init {
 
     # X0201 -> X0208 KANA conversion table.  Looks weird?  Not that
     # much.  This is simply JIS text without escape sequences.
-    ($h2z_high = $h2z = <<'__TABLE_END__') =~ tr/\041-\176/\241-\376/;
+    ($h2z_high = $h2z = <<'__TABLE_END__') =~ tr/\x21-\x7e/\xa1-\xfe/;
 !	!#	$	!"	%	!&	"	!V	#	!W
 ^	!+	_	!,	0	!<
 '	%!	(	%#	)	%%	*	%'	+	%)
@@ -359,7 +359,7 @@ sub getcode {
     local(*s) = @_;
     local($matched, $code);
 
-    if ($s !~ /[\e\200-\377]/) {	# not Japanese
+    if ($s !~ /[\e\x80-\xff]/) {	# not Japanese
 	$matched = 0;
 	$code = undef;
     }					# 'jis'
@@ -439,11 +439,11 @@ sub _sjis2jis {
 sub __sjis2jis {
     local($s) = shift;
     if ($s =~ /^$re_sjis_kana/o) {
-	$n += $s =~ tr/\241-\337/\041-\137/;
+	$n += $s =~ tr/\xa1-\xdf/\x21-\x5f/;
 	$esc_kana . $s;
     } else {
 	$n += $s =~ s/($re_sjis_c)/$s2e{$1}||&s2e($1)/geo;
-	$s =~ tr/\241-\376/\041-\176/;
+	$s =~ tr/\xa1-\xfe/\x21-\x7e/;
 	$esc_0208 . $s;
     }
 }
@@ -468,15 +468,15 @@ sub __euc2jis {
     local($s) = shift;
     local($esc);
 
-    if ($s =~ tr/\216//d) {
+    if ($s =~ tr/\x8e//d) {
 	$esc = $esc_kana;
-    } elsif ($s =~ tr/\217//d) {
+    } elsif ($s =~ tr/\x8f//d) {
 	$esc = $esc_0212;
     } else {
 	$esc = $esc_0208;
     }
 
-    $n += $s =~ tr/\241-\376/\041-\176/;
+    $n += $s =~ tr/\xa1-\xfe/\x21-\x7e/;
     $esc . $s;
 }
 
@@ -492,12 +492,12 @@ sub jis2euc {
 sub _jis2euc {
     local($esc, $s) = @_;
     if ($esc !~ /^$re_asc/o) {
-	$n += $s =~ tr/\041-\176/\241-\376/;
+	$n += $s =~ tr/\x21-\x7e/\xa1-\xfe/;
 	if ($esc =~ /^$re_kana/o) {
-	    $s =~ s/([\241-\337])/\216$1/g;
+	    $s =~ s/([\xa1-\xdf])/\x8e$1/g;
 	}
 	elsif ($esc =~ /^$re_jis0212/o) {
-	    $s =~ s/([\241-\376][\241-\376])/\217$1/g;
+	    $s =~ s/([\xa1-\xfe][\xa1-\xfe])/\x8f$1/g;
 	}
     }
     $s;
@@ -519,7 +519,7 @@ sub _jis2sjis {
 	$n = length($s);
     }
     elsif ($esc !~ /^$re_asc/o) {
-	$n += $s =~ tr/\041-\176/\241-\376/;
+	$n += $s =~ tr/\x21-\x7e/\xa1-\xfe/;
 	if ($esc =~ /^$re_jp/o) {
 	    $s =~ s/($re_euc_c)/$e2s{$1}||&e2s($1)/geo;
 	}
@@ -634,7 +634,7 @@ sub h2z_jis {
 }
 sub _h2z_jis {
     local($s) = @_;
-    $n += $s =~ s/(([\041-\137])([\136\137])?)/
+    $n += $s =~ s/(([\x21-\x5f])([\x5e\x5f])?)/
 	$h2z{$1} || $h2z{$2} . $h2z{$3}
     /ge;
     $s;
@@ -642,14 +642,14 @@ sub _h2z_jis {
 
 sub h2z_euc {
     local(*s) = @_;
-    $s =~ s/\216([\241-\337])(\216([\336\337]))?/
+    $s =~ s/\x8e([\xa1-\xdf])(\x8e([\xde\xdf]))?/
 	$h2z{"$1$3"} || $h2z{$1} . $h2z{$3}
     /ge;
 }
 
 sub h2z_sjis {
     local(*s, $n) = @_;
-    $s =~ s/(($re_sjis_c)+)|(([\241-\337])([\336\337])?)/
+    $s =~ s/(($re_sjis_c)+)|(([\xa1-\xdf])([\xde\xdf])?)/
 	$1 || ($n++, $h2z{$3} ? $e2s{$h2z{$3}} || &e2s($h2z{$3})
 			      : &e2s($h2z{$4}) . ($5 && &e2s($h2z{$5})))
     /geo;
@@ -705,13 +705,13 @@ sub z2h_sjis {
 sub init_z2h_euc {
     local($k, $s);
     while (($k, $s) = each %z2h) {
-	$s =~ s/([\241-\337])/\216$1/g && ($z2h_euc{$k} = $s);
+	$s =~ s/([\xa1-\xdf])/\x8e$1/g && ($z2h_euc{$k} = $s);
     }
 }
 sub init_z2h_sjis {
     local($s, $v);
     while (($s, $v) = each %z2h) {
-	$s =~ /[\200-\377]/ && ($z2h_sjis{&e2s($s)} = $v);
+	$s =~ /[\x80-\xff]/ && ($z2h_sjis{&e2s($s)} = $v);
     }
 }
 
@@ -734,7 +734,7 @@ sub tr {
 	&_maketable;
     }
 
-    $s =~ s/([\200-\377][\000-\377]|[\000-\377])/
+    $s =~ s/([\x80-\xff][\x00-\xff]|[\x00-\xff])/
 	defined($table{$1}) && ++$n ? $table{$1} : $1
     /ge;
 
@@ -744,18 +744,18 @@ sub tr {
 }
 
 sub _maketable {
-    local($ascii) = '(\\\\[\\-\\\\]|[\0-\133\135-\177])';
+    local($ascii) = '(\\\\[\\-\\\\]|[\0-\x5b\x5d-\x7f])';
 
     &jis2euc(*to) if $to =~ /$re_jp|$re_asc|$re_kana/o;
     &jis2euc(*from) if $from =~ /$re_jp|$re_asc|$re_kana/o;
 
-    grep(s/(([\200-\377])[\200-\377]-\2[\200-\377])/&_expnd2($1)/ge,
+    grep(s/(([\x80-\xff])[\x80-\xff]-\2[\x80-\xff])/&_expnd2($1)/ge,
 	 $from, $to);
     grep(s/($ascii-$ascii)/&_expnd1($1)/geo,
 	 $from, $to);
 
-    @to   = $to   =~ /[\200-\377][\000-\377]|[\000-\377]/g;
-    @from = $from =~ /[\200-\377][\000-\377]|[\000-\377]/g;
+    @to   = $to   =~ /[\x80-\xff][\x00-\xff]|[\x00-\xff]/g;
+    @from = $from =~ /[\x80-\xff][\x00-\xff]|[\x00-\xff]/g;
     push(@to, ($opt =~ /d/ ? '' : $to[$#to]) x (@from - @to)) if @to < @from;
     @table{@from} = @to;
 }
