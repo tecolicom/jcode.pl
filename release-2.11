@@ -1,0 +1,63 @@
+==============================================================================
+2.11 (1999/12/26 17:16:47)
+==============================================================================
+Message-ID: <19991227024224G.utashiro@iij.ad.jp>
+Mime-Version: 1.0
+X-Dispatcher: imput version 991025(IM133)
+Content-Type: Multipart/Mixed;
+ boundary="--Next_Part(Mon_Dec_27_02:41:53_1999_197)--"
+Content-Transfer-Encoding: 7bit
+Subject: jcode.pl-2.11 released
+From: Kazumasa Utashiro <utashiro@iij.ad.jp>
+Newsgroups: fj.comp.lang.perl
+Date: 27 Dec 1999 02:42:24 +0900
+X-Mailer: Mew version 1.95b3 on Emacs 19.28 / Mule 2.3 (SUETSUMUHANA)
+Organization: Internet Initiative Japan Inc., Tokyo, JAPAN
+
+----Next_Part(Mon_Dec_27_02:41:53_1999_197)--
+Content-Type: Text/Plain; charset=iso-2022-jp
+Content-Transfer-Encoding: 7bit
+
+jcode.pl が thread を有効にした perl5 で動作しないという問題が以前から
+指摘されていました。それに対応したバージョンを 2.11 としてリリース致し
+ます。
+
+    ftp://ftp.iij.ad.jp/pub/IIJ/dist/utashiro/perl/jcode.pl-2.11
+
+Thread 機能が有効にして (-Dusethread) perl5 がコンパイルされている場合、
+変数 $_ がレキシカルスコープを持ち、typeglob の対象にならなくなります。
+今までは、内部で local(*_) = shift のように特殊変数 $_ に対する 
+typeglob を使って引数を受け取るコーディングが多用されていたのですが、
+それをすべて local(*s) = shift のように、通常の変数で処理するように変
+更しました。
+
+ただし、呼び出し時に
+
+	jcode::convert(*_, 'jis');
+
+のように typeglob を使うと、同じ問題の影響を受けますので、
+
+	jcode::convert(\$_, 'jis');
+
+のように、リファレンスを使うようにしてください。この問題が無いとしても、
+perl5 では、my で宣言された変数に対しては typeglob を使用することがで
+きませんから、リファレンスを使う方がいいでしょう。
+
+Thread 機能を使わない perl5 および perl4 で使用する場合には、今回の変
+更による影響はありません。
+
+--utashiro
+
+
+----Next_Part(Mon_Dec_27_02:41:53_1999_197)--
+Content-Type: Message/External-Body; access-type=anon-ftp;
+ name="jcode.pl-2.11"; directory="/pub/IIJ/dist/utashiro/perl/";
+ site="ftp.iij.ad.jp"
+Content-Transfer-Encoding: 7bit
+
+Content-Type: Text/Plain
+Content-ID: <14438.20294.334@bbright.iij.ad.jp>
+
+
+----Next_Part(Mon_Dec_27_02:41:53_1999_197)----
+
