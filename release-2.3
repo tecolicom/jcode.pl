@@ -1,0 +1,53 @@
+==============================================================================
+2.3 (1997/02/23 14:12:26)
+==============================================================================
+Newsgroups: fj.lang.perl,fj.sources
+Cc: utashiro@iij.ad.jp
+Subject: jcode.pl-2.3
+X-Mailer: Mew version 1.54 on Emacs 19.28.1, Mule 2.2
+Mime-Version: 1.0
+Content-Type: Multipart/Mixed;
+	boundary="--Next_Part(Tue_Feb_25_23:49:30_1997)--"
+Content-Transfer-Encoding: 7bit
+Organization: Internet Initiative Japan Inc.
+Message-Id: <19970225234940Y.utashiro@iij.ad.jp>
+Date: 25 Feb 1997 23:49:40 +0900
+From: Kazumasa Utashiro <utashiro@iij.ad.jp>
+X-Dispatcher: impost version 0.93+ (Nov. 23, 1996)
+Lines: 34
+
+----Next_Part(Tue_Feb_25_23:49:30_1997)--
+Content-Type: Text/Plain; charset=iso-2022-jp
+Content-Transfer-Encoding: 7bit
+
+日本語コード変換 Perl ライブラリ jcode.pl の &jcode'tr 関数にキャッシュ
+の機能を入れて、同じ変換を連続して行う場合の効率を改善しました。その他、
+実装上のマイナーな変更がされています。
+
+JIS か EUC なら、
+
+        &jcode'tr(*_, 'あ-ん', 'ア-ン');
+        &jcode'tr(*_, '０-９Ａ-Ｚａ-ｚ', '0-9A-Za-z');
+
+のような使い方も可能です (2.0 から)。
+
+        ftp://ftp.iij.ad.jp/pub/IIJ/dist/utashiro/perl/jcode.pl-2.3
+
+から入手してください。
+
+--utashiro
+
+
+----Next_Part(Tue_Feb_25_23:49:30_1997)--
+Content-Type: Message/External-Body; access-type="anon-ftp";
+	name="jcode.pl-2.3";
+	directory="/pub/IIJ/dist/utashiro/perl/";
+	site="ftp.iij.ad.jp"
+Content-Transfer-Encoding: 7bit
+
+Content-Type: Text/Plain
+Message-ID: 13074.64489.5568@cpu1.iij.ad.jp
+
+
+----Next_Part(Tue_Feb_25_23:49:30_1997)----
+

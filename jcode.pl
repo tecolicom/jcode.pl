@@ -20,7 +20,7 @@ package jcode;
 ;# retained.  THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND
 ;# ANY EXPRESS OR IMPLIED WARRANTIES ARE DISCLAIMED.
 ;#
-;; $rcsid = q$Id: jcode.pl,v 2.2 1997/02/16 21:34:45 utashiro Exp $;
+;; $rcsid = q$Id: jcode.pl,v 2.3 1997/02/23 14:12:26 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -582,6 +582,7 @@ sub tr {
 
     if ($from ne $prev_from || $to ne $prev_to) {
 	($prev_from, $prev_to) = ($from, $to);
+	undef %table;
 	&_maketable;
     }
 
