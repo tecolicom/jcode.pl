@@ -9,7 +9,7 @@ package jcode;
 ;#	Maintained by Kazumasa Utashiro <utashiro@sra.co.jp>
 ;#	Software Research Associates, Inc., Japan
 ;#
-;; $rcsid = q$Id: jcode.pl,v 1.8 1993/06/23 02:17:41 utashiro Exp $;
+;; $rcsid = q$Id: jcode.pl,v 1.9 1994/02/14 06:16:29 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -53,6 +53,14 @@ package jcode;
 ;#		The value of this associative array is pointer to the
 ;#		subroutine jcode'xxx2yyy().
 ;#
+;#	---------------------------------------------------------------
+;#
+;#	&jcode'init()
+;#		Initialize the variables used in other functions.  You
+;#		don't have to call this when using jocde.pl by do or
+;#		require.  Call it first if you embedded the jcode.pl
+;#		in your script.
+;#
 ;######################################################################
 ;#
 ;# SAMPLES
@@ -89,18 +97,30 @@ package jcode;
 ;#		
 ;######################################################################
 
-($version) = ($rcsid =~ /,v ([\d.]+)/);
-$re_sjis_c = '[\201-\237\340-\374][\100-\176\200-\374]';
-$re_sjis_s = "($re_sjis_c)+";
-$re_euc_c  = '[\241-\376][\241-\376]';
-$re_euc_s  = "($re_euc_c)+";
-$re_jin    = '\033\$[\@B]';
-$re_jout   = '\033\([BJ]';
-&jis_inout("\033\$B", "\033(B");
+;#
+;# Call initialize function if not called yet.  This sounds strange
+;# but this makes easy to embed the jcode.pl in the script.  Call
+;# &jcode'init at the beginning of the script in that case.
+;#
+&init unless defined $version;
 
-for $from ('jis', 'sjis', 'euc') {
-    for $to ('jis', 'sjis', 'euc') {
-	eval "\$convf{$from, $to} = *${from}2${to};";
+;#
+;# Initialize variables.
+;#
+sub init {
+    ($version) = ($rcsid =~ /,v ([\d.]+)/);
+    $re_sjis_c = '[\201-\237\340-\374][\100-\176\200-\374]';
+    $re_sjis_s = "($re_sjis_c)+";
+    $re_euc_c  = '[\241-\376][\241-\376]';
+    $re_euc_s  = "($re_euc_c)+";
+    $re_jin    = '\033\$[\@B]';
+    $re_jout   = '\033\([BJ]';
+    &jis_inout("\033\$B", "\033(B");
+
+    for $from ('jis', 'sjis', 'euc') {
+	for $to ('jis', 'sjis', 'euc') {
+	    eval "\$convf{$from, $to} = *${from}2${to};";
+	}
     }
 }
 
