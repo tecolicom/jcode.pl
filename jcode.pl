@@ -16,7 +16,7 @@ package jcode;
 ;# SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
 ;# IMPLIED WARRANTIES ARE DISCLAIMED.
 ;#
-;; $rcsid = q$Id: jcode.pl,v 2.0 1996/10/02 16:02:38 utashiro Rel $;
+;; $rcsid = q$Id: jcode.pl,v 2.1 1997/01/23 16:06:45 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -63,10 +63,10 @@ package jcode;
 ;#		The value of this associative array is pointer to the
 ;#		subroutine jcode'xxx2yyy().
 ;#
-;#	&to($ocode, $line [, $icode [, $option]])
-;#	&jis($line [, $icode [, $option]])
-;#	&euc($line [, $icode [, $option]])
-;#	&sjis($line [, $icode [, $option]])
+;#	&jcode'to($ocode, $line [, $icode [, $option]])
+;#	&jcode'jis($line [, $icode [, $option]])
+;#	&jcode'euc($line [, $icode [, $option]])
+;#	&jcode'sjis($line [, $icode [, $option]])
 ;#		These functions are prepared for easy use of
 ;#		call/return-by-value interface.  You can use these
 ;#		funcitons in s///e operation or any other place for
@@ -319,20 +319,19 @@ sub trans {
 sub sjis2jis {
     local(*_, $opt, $n) = @_;
     &sjis2sjis(*_, $opt) if $opt;
-    if (s/($re_sjis_kana)+|($re_sjis_c)+/&_sjis2jis($&)/geo) {
-	s/$re_asc($re_jp|$re_kana)/$1/go;
-    }
+    s/($re_sjis_kana)+|($re_sjis_c)+/&_sjis2jis($&, $')/geo;
     $n;
 }
 sub _sjis2jis {
-    local($_) = @_;
+    local($_) = shift;
+    local($post) = $_[$[] =~ /^($re_sjis_kana|$re_sjis_c)/o ? "" : $esc_asc;
     if (/^$re_sjis_kana/o) {
 	$n += tr/\241-\337/\041-\137/;
-	$esc_kana . $_ . $esc_asc;
+	$esc_kana . $_ . $post;
     } else {
 	$n += s/$re_sjis_c/$s2e{$&}||&s2e($&)/geo;
 	tr/\241-\376/\041-\176/;
-	$esc_jp . $_ . $esc_asc;
+	$esc_jp . $_ . $post;
     }
 }
 
@@ -342,16 +341,15 @@ sub _sjis2jis {
 sub euc2jis {
     local(*_, $opt, $n) = @_;
     &euc2euc(*_, $opt) if $opt;
-    if (s/($re_euc_kana)+|($re_euc_c)+/&_euc2jis($&)/geo) {
-	s/$re_asc($re_jp|$re_kana)/$1/go;
-    }
+    s/($re_euc_kana)+|($re_euc_c)+/&_euc2jis($&, $')/geo;
     $n;
 }
 sub _euc2jis {
-    local($_) = @_;
-    local($esc) = tr/\216//d ? $esc_kana : $esc_jp;
+    local($_) = shift;
+    local($pre) = tr/\216//d ? $esc_kana : $esc_jp;
+    local($post) = $_[$[] =~ /^($re_euc_kana|$re_euc_c)/o ? "" : $esc_asc;
     $n += tr/\241-\376/\041-\176/;
-    $esc . $_ . $esc_asc;
+    $pre . $_ . $post;
 }
 
 ;#
