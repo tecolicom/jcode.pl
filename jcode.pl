@@ -3,20 +3,24 @@ package jcode;
 ;#
 ;# jcode.pl: Perl library for Japanese character code conversion
 ;#
-;# Copyright (c) 1995,1996 Kazumasa Utashiro <utashiro@iij.ad.jp>
+;# Copyright (c) 1995,1996,1997 Kazumasa Utashiro <utashiro@iij.ad.jp>
 ;# Internet Initiative Japan Inc.
 ;# 1-4 Sanban-cho, Chiyoda-ku, Tokyo 102, Japan
 ;#
 ;# Copyright (c) 1992,1993,1994 Kazumasa Utashiro
 ;# Software Research Associates, Inc.
-;# Original by srekcah@sra.co.jp, Feb 1992
 ;#
-;# Redistribution for any purpose, without significant modification,
-;# is granted as long as all copyright notices are retained.  THIS
-;# SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
-;# IMPLIED WARRANTIES ARE DISCLAIMED.
+;# Original version was developed under the name of srekcah@sra.co.jp
+;# February 1992 and it was called kconv.pl at the beginning.  This
+;# address was a pen name for group of individuals and it is no longer
+;# valid.
 ;#
-;; $rcsid = q$Id: jcode.pl,v 2.1 1997/01/23 16:06:45 utashiro Exp $;
+;# Use and redistribution for any purpose, without significant
+;# modification, is granted as long as all copyright notices are
+;# retained.  THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND
+;# ANY EXPRESS OR IMPLIED WARRANTIES ARE DISCLAIMED.
+;#
+;; $rcsid = q$Id: jcode.pl,v 2.2 1997/02/16 21:34:45 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -115,13 +119,17 @@ package jcode;
 ;#	---------------------------------------------------------------
 ;#
 ;#	&jcode'tr(*line, $from, $to [, $option]);
-;#		&jcode'tr emulates tr operator for 2 byte code.  This
-;#		funciton is under construction and doesn't have full
-;#		feature of tr.  Range operator like a-z is partially
-;#		supported: JIS or EUC and first byte should be same on
-;#		first and last character (so HIRAGANA-KATAKANA
-;#		conversion is possible).  Only 'd' is interpreted as
-;#		option.
+;#		&jcode'tr emulates tr operator for 2 byte code.  Only 'd'
+;#		is interpreted as option.
+;#
+;#		Range operator like `A-Z' for 2 byte code is partially
+;#		supported.  Code must be JIS or EUC, and first byte
+;#		should be same on first and last character.
+;#
+;#		CAUTION: Handling range operator is a kind of trick
+;#		and it is not perfect.  So if you need to transfer `-' 
+;#		character, please be sure to put it at the beginning
+;#		or the end of $from and $to strings.
 ;#
 ;#	&jcode'trans($line, $from, $to [, $option);
 ;#		Same as &jcode'tr but accept string and return string
@@ -564,14 +572,32 @@ sub init_z2h_sjis {
 ;# TR function for 2-byte code
 ;#
 sub tr {
+    # $prev_from, $prev_to, %table are persistent variables
     local(*_, $from, $to, $opt) = @_;
-    local(@from, @to, %table);
+    local(@from, @to);
     local($jis, $n) = (0, 0);
-    local($ascii) = '(\\\\[\\-\\\\]|[\0-\133\135-\177])';
     
-    &jis2euc(*_),   $jis++ if $_    =~ /$re_jp/o;
-    &jis2euc(*to),  $jis++ if $to   =~ /$re_jp/o;
-    &jis2euc(*from)	   if $from =~ /$re_jp/o;
+    $jis = /$re_jp/o || $to =~ /$re_jp/o;
+    &jis2euc(*_) if /$re_jp/o;
+
+    if ($from ne $prev_from || $to ne $prev_to) {
+	($prev_from, $prev_to) = ($from, $to);
+	&_maketable;
+    }
+
+    s/[\200-\377][\000-\377]|[\000-\377]/
+	defined($table{$&}) && ++$n ? $table{$&} : $&/ge;
+
+    &euc2jis(*_) if $jis;
+
+    $n;
+}
+
+sub _maketable {
+    local($ascii) = '(\\\\[\\-\\\\]|[\0-\133\135-\177])';
+
+    &jis2euc(*to) if $to =~ /$re_jp/o;
+    &jis2euc(*from) if $from =~ /$re_jp/o;
 
     grep(s/([\200-\377])[\200-\377]-\1[\200-\377]/&_expnd2($&)/ge, $from, $to);
     grep(s/$ascii-$ascii/&_expnd1($&)/geo, $from, $to);
@@ -580,13 +606,6 @@ sub tr {
     @from = $from =~ /[\200-\377][\000-\377]|[\000-\377]/g;
     push(@to, ($opt =~ /d/ ? '' : $to[$#to]) x (@from - @to)) if @to < @from;
     @table{@from} = @to;
-
-    s/[\200-\377][\000-\377]|[\000-\377]/
-	defined($table{$&}) && ++$n ? $table{$&} : $&/ge;
-
-    &euc2jis(*_) if $jis;
-
-    $n;
 }
 
 sub _expnd1 {
