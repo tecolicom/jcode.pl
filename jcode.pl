@@ -5,7 +5,7 @@ package jcode;
 ;#
 ;# Copyright (c) 1995,1996,1997 Kazumasa Utashiro <utashiro@iij.ad.jp>
 ;# Internet Initiative Japan Inc.
-;# 1-4 Sanban-cho, Chiyoda-ku, Tokyo 102, Japan
+;# 3-13 Kanda Nishiki-cho, Chiyoda-ku, Tokyo 101, Japan
 ;#
 ;# Copyright (c) 1992,1993,1994 Kazumasa Utashiro
 ;# Software Research Associates, Inc.
@@ -20,7 +20,7 @@ package jcode;
 ;# retained.  THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND
 ;# ANY EXPRESS OR IMPLIED WARRANTIES ARE DISCLAIMED.
 ;#
-;; $rcsid = q$Id: jcode.pl,v 2.4 1997/02/28 12:28:34 utashiro Exp $;
+;; $rcsid = q$Id: jcode.pl,v 2.5 1997/09/10 04:28:16 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -195,8 +195,12 @@ sub init {
 
     $re_bin  = '[\000-\006\177\377]';
 
-    $re_jp   = '\e\$[\@B]';
-    $re_asc  = '\e\([BJ]';
+    $re_jis1978 = '\e\$\@';
+    $re_jis1983 = '\e\$B';
+    $re_jis1990 = '\e&\@\e\$B';
+    $re_jp = "$re_jis1978|$re_jis1983|$re_jis1990";
+
+    $re_asc = '\e\([BJ]';
     $re_kana = '\e\(I';
     ($esc_jp, $esc_asc, $esc_kana) = ("\e\$B", "\e(B", "\e(I");
 
@@ -495,7 +499,7 @@ sub flushcache {
 sub h2z_jis {
     local(*_, $n) = @_;
     if (s/$re_kana([^\e]*)/$esc_jp . &_h2z_jis($1)/geo) {
-	1 while s/($re_jp[^\e]*)$re_jp/$1/o;
+	1 while s/(($re_jp)[^\e]*)($re_jp)/$1/o;
     }
     $n;
 }
@@ -522,7 +526,7 @@ sub h2z_sjis {
 ;#
 sub z2h_jis {
     local(*_, $n) = @_;
-    s/$re_jp([^\e]+)/&_z2h_jis($1)/geo;
+    s/($re_jp)([^\e]+)/&_z2h_jis($2)/geo;
     $n;
 }
 sub _z2h_jis {
