@@ -1,4 +1,3 @@
-#!/usr/local/bin/perl
 package jcode;
 ;######################################################################
 ;#
@@ -10,7 +9,7 @@ package jcode;
 ;#	Maintained by Kazumasa Utashiro <utashiro@sra.co.jp>
 ;#	Software Research Associates, Inc., Japan
 ;#
-;; $rcsid = q$Id: jcode.pl,v 1.5 1992/10/12 05:12:08 utashiro Exp $;
+;; $rcsid = q$Id: jcode.pl,v 1.6 1992/10/13 02:46:14 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -248,103 +247,3 @@ sub sjis2sjis { 0; }
 sub euc2euc { 0; }
 
 1;
-######################################################################
-package main;
-$INC{'jcode.pl'} = $0;
-######################################################################
-#!/usr/local/bin/perl
-;#
-;# pkf: Perl Kanji Filter
-;#
-;# Copyright (c) 1991,1992 Software Research Associates, Inc.
-;#	by srekcah@sra.co.jp, Febuary 1992
-;#
-;#	Maintained by Kazumasa Utashiro <utashiro@sra.co.jp>
-;#	Software Research Associates, Inc., Japan
-;#
-;; $rcsid = q$Id: jcode.pl,v 1.5 1992/10/12 05:12:08 utashiro Exp $;
-;#
-$usage = <<__;
-Usage:
-	pkf [option] [-[icode]ocode[in,out]] files
-
-	icode/ocode is one of [jse] (j=JIS, s=SJIS, e=EUC)
-	ocode `j' can be followed by JIS in/out character
-
-	-b	buffered output (default)
-	-u	unbuffered output
-	-m	dynamic input code recognition
-	-c	print code name
-__
-;#
-;# Input Kanji code is recognized automatically if not supplied. 
-;# Usually this is done only once, but it will be done on each input
-;# line when dynamic recognition is specified.
-;#
-;# Output Kanji code is JIS by default.
-;#
-;# Output JIS code can be followed by kanji in and out characters.
-;# Default is "BB" which means kanji sequence start with ESC-$-B and
-;# end with ESC-(-B
-;#
-;# Example:
-;#	pkf file	convert to JIS code
-;#	pkf -j@J file	convert to JIS code ("ESC-$-@", "ESC-(-J")
-;#	pkf -es file	convert EUC to SJIS
-;#	pkf -me file	convert mixed code file to EUC
-;#	pkf -mc file	convert to JIS and print orginal code on each line
-;#
-require 'jcode.pl';
-
-$ocode = 'jis';
-%codename  = ('j', 'jis', 's', 'sjis', 'e', 'euc');
-
-#
-# Option handling
-#
-while (($_ = @ARGV[$[]) =~ /^-.+/) {
-    shift;
-    $debug++		if s/d//g;
-    $dynamic = 1	if s/m//g;
-    $showcode = 1	if s/c//g;
-    $| = ($& eq 'u')	if s/[bu]//g;
-    if (/^-([jse]+)/) {
-	($ocode, $icode) = @codename{split(//, reverse($1))};
-	&jcode'jis_inout(split(//, $')) if $';
-	next;
-    }
-    if (/-h/i) {
-	print $usage;
-	exit(0);
-    }
-    if (/-v/) {
-	print "$rcsid\n" if $rcsid =~ /:/;
-	print "Version of jcode.pl is $jcode'version\n";
-	exit(0);
-    }
-}
-
-if ($showcode && !$dynamic) {
-    while (<>) {
-	next unless $icode = &jcode'getcode(*_) || (eof && "ascii");
-	print $ARGV, ": " if @ARGV .. 0;
-	print $icode, "\n";
-	close ARGV;
-    }
-    exit 0;
-}
-	
-while (<>) {
-    $c = &jcode'convert(*_, $ocode), print($showcode ? "$c\t" : '', $_), next
-	if $dynamic;
-    $showcode || print, next if !@readahead && !/[\033\200-\377]/;
-    push(@readahead, $_) unless $showcode;
-    next unless $icode || ($icode = &jcode'getcode(*_));
-    *convf = $jcode'convf{$icode, $ocode};
-    printf STDERR "in=$icode, out=$ocode, f=$convf\n" if $debug;
-    do convf(*_), print while $_ = shift(@readahead);
-    do convf(*_), print while <>;
-    last;
-}
-print @readahead;
-exit $!;
