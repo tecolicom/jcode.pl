@@ -24,7 +24,7 @@ package jcode;
 ;#
 ;#	ftp://ftp.iij.ad.jp/pub/IIJ/dist/utashiro/perl/
 ;#
-;; $rcsid = q$Id: jcode.pl,v 2.8 1998/09/23 17:22:55 utashiro Exp $;
+;; $rcsid = q$Id: jcode.pl,v 2.9 1998/12/25 15:48:04 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -328,8 +328,8 @@ sub jis_inout {
 ;#
 sub get_inout {
     local($esc_0208, $esc_asc);
-    $_[$[] =~ /$re_jis0208/o && ($esc_0208 = $&);
-    $_[$[] =~ /$re_asc/o && ($esc_asc = $&);
+    $_[$[] =~ /($re_jis0208)/o && ($esc_0208 = $1);
+    $_[$[] =~ /($re_asc)/o && ($esc_asc = $1);
     ($esc_0208, $esc_asc);
 }
 
@@ -355,8 +355,8 @@ sub getcode {
     else {			# should be 'euc' or 'sjis'
 	local($sjis, $euc);
 
-	$sjis += length($&) while /($re_sjis_c)+/go;
-	$euc  += length($&) while /($re_euc_c|$re_euc_kana|$re_euc_0212)+/go;
+	$sjis += length($1) while /(($re_sjis_c)+)/go;
+	$euc  += length($1) while /(($re_euc_c|$re_euc_kana|$re_euc_0212)+)/go;
 
 	$matched = &max($sjis, $euc);
 	$code = ('euc', undef, 'sjis')[($sjis<=>$euc) + $[ + 1];
@@ -406,19 +406,23 @@ sub trans {
 sub sjis2jis {
     local(*_, $opt, $n) = @_;
     &sjis2sjis(*_, $opt) if $opt;
-    s/($re_sjis_kana)+|($re_sjis_c)+/&_sjis2jis($&, $')/geo;
+    s/(($re_sjis_c|$re_sjis_kana)+)/&_sjis2jis($1) . $esc_asc/geo;
     $n;
 }
 sub _sjis2jis {
     local($_) = shift;
-    local($post) = $_[$[] =~ /^($re_sjis_kana|$re_sjis_c)/o ? "" : $esc_asc;
+    s/(($re_sjis_c)+|($re_sjis_kana)+)/&__sjis2jis($1)/geo;
+    $_;
+}
+sub __sjis2jis {
+    local($_) = shift;
     if (/^$re_sjis_kana/o) {
 	$n += tr/\241-\337/\041-\137/;
-	$esc_kana . $_ . $post;
+	$esc_kana . $_;
     } else {
-	$n += s/$re_sjis_c/$s2e{$&}||&s2e($&)/geo;
+	$n += s/($re_sjis_c)/$s2e{$1}||&s2e($1)/geo;
 	tr/\241-\376/\041-\176/;
-	$esc_0208 . $_ . $post;
+	$esc_0208 . $_;
     }
 }
 
@@ -428,21 +432,19 @@ sub _sjis2jis {
 sub euc2jis {
     local(*_, $opt, $n) = @_;
     &euc2euc(*_, $opt) if $opt;
-    s/($re_euc_kana)+|($re_euc_c)+|($re_euc_0212)+/&_euc2jis($&, $')/geo;
+    s/(($re_euc_c|$re_euc_kana|$re_euc_0212)+)/&_euc2jis($1) . $esc_asc/geo;
     $n;
 }
 sub _euc2jis {
     local($_) = shift;
-    local($pre, $post);
-
-    $pre = tr/\216//d ? $esc_kana : tr/\217//d ? $esc_0212 : $esc_0208;
-    if ($_[$[] =~ /^($re_euc_kana|$re_euc_c|$re_euc_0212)/o) {
-	$post = "";
-    } else {
-	$post = $esc_asc;
-    }
+    s/(($re_euc_c)+|($re_euc_kana)+|($re_euc_0212)+)/&__euc2jis($1)/geo;
+    $_;
+}
+sub __euc2jis {
+    local($_) = shift;
+    local($esc) = tr/\216//d ? $esc_kana : tr/\217//d ? $esc_0212 : $esc_0208;
     $n += tr/\241-\376/\041-\176/;
-    $pre . $_ . $post;
+    $esc . $_;
 }
 
 ;#
@@ -459,10 +461,10 @@ sub _jis2euc {
     if ($esc !~ /$re_asc/o) {
 	$n += tr/\041-\176/\241-\376/;
 	if ($esc =~ /$re_kana/o) {
-	    s/[\241-\337]/\216$&/g;
+	    s/([\241-\337])/\216$1/g;
 	}
 	elsif ($esc =~ /$re_jis0212/o) {
-	    s/[\241-\376][\241-\376]/\217$&/g;
+	    s/([\241-\376][\241-\376])/\217$1/g;
 	}
     }
     $_;
@@ -485,7 +487,7 @@ sub _jis2sjis {
     }
     elsif ($esc !~ /$re_asc/o) {
 	$n += tr/\041-\176/\241-\376/;
-	s/$re_euc_c/$e2s{$&}||&e2s($&)/geo if $esc =~ /$re_jp/o;
+	s/($re_euc_c)/$e2s{$1}||&e2s($1)/geo if $esc =~ /$re_jp/o;
     }
     $_;
 }
@@ -495,7 +497,7 @@ sub _jis2sjis {
 ;#
 sub sjis2euc {
     local(*_, $opt,$n) = @_;
-    $n = s/$re_sjis_kana|$re_sjis_c/$s2e{$&}||&s2e($&)/geo;
+    $n = s/($re_sjis_c|$re_sjis_kana)/$s2e{$1}||&s2e($1)/geo;
     &euc2euc(*_, $opt) if $opt;
     $n;
 }
@@ -526,7 +528,7 @@ sub s2e {
 sub euc2sjis {
     local(*_, $opt,$n) = @_;
     &euc2euc(*_, $opt) if $opt;
-    $n = s/$re_euc_c|$re_euc_kana|$re_euc_0212/$e2s{$&}||&e2s($&)/geo;
+    $n = s/($re_euc_c|$re_euc_kana|$re_euc_0212)/$e2s{$1}||&e2s($1)/geo;
 }
 sub e2s {
     local($c1, $c2, $code);
@@ -597,7 +599,7 @@ sub h2z_jis {
 }
 sub _h2z_jis {
     local($_) = @_;
-    $n += s/[\41-\137]([\136\137])?/$h2z{$&}/g;
+    $n += s/([\41-\137]([\136\137])?)/$h2z{$1}/g;
     $_;
 }
 
@@ -623,28 +625,28 @@ sub z2h_jis {
 }
 sub _z2h_jis {
     local($_) = @_;
-    s/(\%[!-~]|![\#\"&VW+,<])+|([^!%][!-~]|![^\#\"&VW+,<])+/&__z2h_jis($&)/ge;
+    s/((\%[!-~]|![\#\"&VW+,<])+|([^!%][!-~]|![^\#\"&VW+,<])+)/&__z2h_jis($1)/ge;
     $_;
 }
 sub __z2h_jis {
     local($_) = @_;
     return $esc_0208 . $_ unless /^%/ || /^![\#\"&VW+,<]/;
     $n += length($_) / 2;
-    s/../$z2h{$&}/g;
+    s/(..)/$z2h{$1}/g;
     $esc_kana . $_;
 }
 
 sub z2h_euc {
     local(*_, $n) = @_;
     &init_z2h_euc unless defined %z2h_euc;
-    s/$re_euc_c|$re_euc_kana/$z2h_euc{$&} ? ($n++, $z2h_euc{$&}) : $&/geo;
+    s/($re_euc_c|$re_euc_kana)/$z2h_euc{$1} ? ($n++, $z2h_euc{$1}) : $1/geo;
     $n;
 }
 
 sub z2h_sjis {
     local(*_, $n) = @_;
     &init_z2h_sjis unless defined %z2h_sjis;
-    s/$re_sjis_c/$z2h_sjis{$&} ? ($n++, $z2h_sjis{$&}) : $&/geo;
+    s/($re_sjis_c)/$z2h_sjis{$1} ? ($n++, $z2h_sjis{$1}) : $1/geo;
     $n;
 }
 
@@ -657,7 +659,7 @@ sub z2h_sjis {
 ;#
 sub init_z2h_euc {
     local($k, $_);
-    s/[\241-\337]/\216$&/g && ($z2h_euc{$k} = $_) while ($k, $_) = each %z2h;
+    s/([\241-\337])/\216$1/g && ($z2h_euc{$k} = $_) while ($k, $_) = each %z2h;
 }
 sub init_z2h_sjis {
     local($_, $v);
@@ -682,8 +684,8 @@ sub tr {
 	&_maketable;
     }
 
-    s/[\200-\377][\000-\377]|[\000-\377]/
-	defined($table{$&}) && ++$n ? $table{$&} : $&/ge;
+    s/([\200-\377][\000-\377]|[\000-\377])/
+	defined($table{$1}) && ++$n ? $table{$1} : $1/ge;
 
     &euc2jis(*_) if $jis;
 
@@ -696,8 +698,8 @@ sub _maketable {
     &jis2euc(*to) if $to =~ /$re_jp|$re_asc|$re_kana/o;
     &jis2euc(*from) if $from =~ /$re_jp|$re_asc|$re_kana/o;
 
-    grep(s/([\200-\377])[\200-\377]-\1[\200-\377]/&_expnd2($&)/ge, $from, $to);
-    grep(s/$ascii-$ascii/&_expnd1($&)/geo, $from, $to);
+    grep(s/(([\200-\377])[\200-\377]-\1[\200-\377])/&_expnd2($1)/ge,$from,$to);
+    grep(s/($ascii-$ascii)/&_expnd1($1)/geo,$from,$to);
 
     @to   = $to   =~ /[\200-\377][\000-\377]|[\000-\377]/g;
     @from = $from =~ /[\200-\377][\000-\377]|[\000-\377]/g;
