@@ -20,7 +20,7 @@ package jcode;
 ;# retained.  THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND
 ;# ANY EXPRESS OR IMPLIED WARRANTIES ARE DISCLAIMED.
 ;#
-;; $rcsid = q$Id: jcode.pl,v 2.3 1997/02/23 14:12:26 utashiro Exp $;
+;; $rcsid = q$Id: jcode.pl,v 2.4 1997/02/28 12:28:34 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -577,8 +577,8 @@ sub tr {
     local(@from, @to);
     local($jis, $n) = (0, 0);
     
-    $jis = /$re_jp/o || $to =~ /$re_jp/o;
-    &jis2euc(*_) if /$re_jp/o;
+    $jis++, &jis2euc(*_) if /$re_jp|$re_asc|$re_kana/o;
+    $jis++ if $to =~ /$re_jp|$re_asc|$re_kana/o;
 
     if ($from ne $prev_from || $to ne $prev_to) {
 	($prev_from, $prev_to) = ($from, $to);
@@ -597,8 +597,8 @@ sub tr {
 sub _maketable {
     local($ascii) = '(\\\\[\\-\\\\]|[\0-\133\135-\177])';
 
-    &jis2euc(*to) if $to =~ /$re_jp/o;
-    &jis2euc(*from) if $from =~ /$re_jp/o;
+    &jis2euc(*to) if $to =~ /$re_jp|$re_asc|$re_kana/o;
+    &jis2euc(*from) if $from =~ /$re_jp|$re_asc|$re_kana/o;
 
     grep(s/([\200-\377])[\200-\377]-\1[\200-\377]/&_expnd2($&)/ge, $from, $to);
     grep(s/$ascii-$ascii/&_expnd1($&)/geo, $from, $to);
