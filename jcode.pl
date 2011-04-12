@@ -26,7 +26,7 @@ package jcode;
 ;#
 ;#	ftp://ftp.iij.ad.jp/pub/IIJ/dist/utashiro/perl/
 ;#
-;; $rcsid = q$Id: jcode.pl,v 2.13.1.5 2002/04/13 08:04:30 utashiro Exp $;
+;; $rcsid = q$Id: jcode.pl,v 2.13.1.6 2011/04/13 01:24:26 utashiro Exp $;
 ;#
 ;######################################################################
 ;#
@@ -275,7 +275,7 @@ sub init {
     $esc_asc  = "\e(B";
     $esc_kana = "\e(I";
 
-    $re_sjis_c    = '[\x81-\x9f\xe0-\xfc][\x40-\x7e\x80-\xfc]';
+    $re_sjis_c    = '[\x81-\x9f\xe0-\xef][\x40-\x7e\x80-\xfc]';
     $re_sjis_kana = '[\xa1-\xdf]';
 
     $re_euc_c    = '[\xa1-\xfe][\xa1-\xfe]';
